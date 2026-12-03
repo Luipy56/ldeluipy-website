@@ -3,18 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Maestro · Discord orchestrator · Luipy</title>
-<meta name="description" content="Maestro: Discord ultra-orchestrator by Luipy. English page scaffold — full copy pending.">
+<title>Maestro · orchestrate without reinventing · Luipy</title>
+<meta name="description" content="Maestro: orchestration on Discord. Tools that already work, Python, and structured memory. No heavy stack, no frontier models required.">
 <link rel="canonical" href="https://ldeluipy.es/en/maestro/">
 <link rel="alternate" hreflang="es" href="https://ldeluipy.es/maestro/">
 <link rel="alternate" hreflang="en" href="https://ldeluipy.es/en/maestro/">
 <link rel="alternate" hreflang="x-default" href="https://ldeluipy.es/maestro/">
 <meta name="theme-color" content="#0a1410">
-<meta name="robots" content="noindex,follow">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://ldeluipy.es/en/maestro/">
-<meta property="og:title" content="Maestro · Discord orchestrator · Luipy">
-<meta property="og:description" content="English scaffold for the Maestro case page. Full translation pending.">
+<meta property="og:title" content="Maestro · orchestrate without reinventing · Luipy">
+<meta property="og:description" content="Orchestration on Discord: pieces that already exist, well joined. Its own identity, catalog, and memory.">
 <meta property="og:image" content="https://ldeluipy.es/maestro/maestro.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="640">
@@ -22,8 +21,8 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_ES">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Maestro · Discord orchestrator · Luipy">
-<meta name="twitter:description" content="English scaffold for the Maestro case page. Full translation pending.">
+<meta name="twitter:title" content="Maestro · orchestrate without reinventing · Luipy">
+<meta name="twitter:description" content="Orchestration on Discord: pieces that already exist, well joined. Its own identity, catalog, and memory.">
 <meta name="twitter:image" content="https://ldeluipy.es/maestro/maestro.png">
 <link rel="icon" href="/maestro/maestro.png" type="image/png">
 <link rel="apple-touch-icon" href="/maestro/maestro.png">
@@ -68,8 +67,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:var(--s6) max(4vw,var(--s6)) var(--s4);max-width:calc(var(--measure) + 8vw);margin-inline:auto;gap:var(--s4);flex-wrap:wrap}
 .top a{font-family:var(--fm);font-size:.82rem;text-decoration:none;color:var(--neutral);letter-spacing:.04em}
 .top a:hover{color:var(--accent)}
-.top .mark{display:inline-flex;align-items:center;gap:.5ch;color:var(--ink);text-decoration:none}
-.top .mark .d{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.top .mark{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
 .top .end{display:inline-flex;align-items:center;gap:var(--s4);margin-left:auto}
 .langs{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--fm);font-size:.78rem;letter-spacing:.08em}
 .langs a{color:var(--neutral);text-decoration:none}
@@ -82,7 +80,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .prose .title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s6);margin-bottom:var(--s8)}
 .prose .title-row h1{flex:1 1 auto;min-width:0;margin-bottom:0}
 .prose .portrait{flex:0 0 auto;display:block;width:min(7.5rem,28vw);height:auto;aspect-ratio:1;margin:0;border-radius:1rem;border:1px solid var(--rule);box-shadow:0 0 0 1px oklch(60% 0.22 155/.25),0 0 36px var(--glow);object-fit:cover;background:var(--paper-2)}
-.prose h1{font-size:clamp(2.2rem,5.5vw,3.6rem);max-width:18ch;margin-bottom:var(--s8);overflow-wrap:normal;word-break:normal;text-align:left}
+.prose h1{font-size:clamp(2.2rem,5.5vw,3.6rem);max-width:14ch;margin-bottom:var(--s8);overflow-wrap:normal;word-break:normal;text-align:left}
 .prose h1 .g{color:var(--accent);text-shadow:0 0 28px var(--glow)}
 @media(max-width:420px){
   .prose .title-row{align-items:flex-start}
@@ -93,17 +91,54 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .prose p.dim{color:var(--muted)}
 .prose h2{font-size:1.15rem;margin:var(--s12) 0 var(--s4);color:var(--ink);letter-spacing:-0.02em;text-align:left}
 .prose h2::before{content:"";display:block;width:2rem;height:1px;background:var(--rule);margin-bottom:var(--s4)}
-.prose .orn{display:block;text-align:center;color:var(--accent);margin:var(--s12) 0;font-size:1.2rem;letter-spacing:.4em}
 .prose .toc{list-style:none;padding:0;margin:var(--s6) 0 var(--s8);border-top:1px solid var(--rule)}
 .prose .toc li{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:var(--s3) var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--rule);align-items:baseline}
 @media(max-width:560px){.prose .toc li{grid-template-columns:1fr;gap:var(--s1)}}
 .prose .toc .cap{font-family:var(--fm);font-size:.82rem;color:var(--accent2);letter-spacing:.02em}
 .prose .toc .note{font-size:.95rem;color:var(--muted);text-align:justify;text-justify:inter-word;margin:0}
+.prose .petition{
+  margin:var(--s6) 0 var(--s8);
+  padding:var(--s6) var(--s6);
+  border-left:3px solid var(--accent);
+  border-radius:0 10px 10px 0;
+  background:var(--paper-2);
+  font-family:var(--fm);
+  font-size:.88rem;
+  line-height:1.55;
+  color:var(--muted);
+}
+.prose .petition p{margin:0 0 var(--s3);color:var(--muted);text-align:left;text-justify:auto}
+.prose .petition p:last-child{margin-bottom:0}
+.prose .nos{
+  list-style:none;
+  padding:0;
+  margin:var(--s4) 0 var(--s6);
+  border-top:1px solid var(--rule);
+}
+.prose .nos li{
+  padding:var(--s2) 0;
+  border-bottom:1px solid var(--rule);
+  font-family:var(--fm);
+  font-size:.92rem;
+  color:var(--accent2);
+  letter-spacing:.01em;
+}
+.prose .punch{
+  font-family:var(--fd);
+  font-weight:700;
+  font-size:1.12rem;
+  line-height:1.35;
+  letter-spacing:-0.02em;
+  color:var(--ink);
+  margin:var(--s8) 0 var(--s6);
+  text-align:left;
+  text-justify:auto;
+}
 .prose .flow-map{
   --flow-w: min(1100px, 96vw);
   width: var(--flow-w);
   max-width: none;
-  margin: var(--s6) auto var(--s3);
+  margin: 0 auto var(--s4);
   margin-inline: calc((100% - var(--flow-w)) / 2);
   overflow: hidden;
   border-radius: 12px;
@@ -123,39 +158,97 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .prose .flow-map.flow-map--laya iframe{
   aspect-ratio: 1240 / 760;
 }
+.prose .flow-map.flow-map--basico{
+  line-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid oklch(50% 0.02 250 / .35);
+  background: #0c0f14;
+  box-shadow: 0 0 0 1px oklch(60% 0.22 155/.08), 0 18px 48px #0004;
+}
+.prose .flow-map.flow-map--basico iframe{
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 720;
+  min-height: 320px;
+  border: 0;
+  background: #0c0f14;
+}
+.prose .allin-cta{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s4) auto var(--s12);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4) var(--s8);
+  padding: var(--s6) var(--s8);
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  text-align: left;
+  box-sizing: border-box;
+}
+.prose .allin-cta .cta-copy{
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding-right: var(--s2);
+}
+.prose .allin-cta .eyebrow{
+  font-family: var(--fm);
+  font-size: .72rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin: 0 0 .45rem;
+}
+.prose .allin-cta .hint{
+  margin: 0;
+  font-size: .95rem;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 48ch;
+  text-align: left;
+}
+.prose .allin-cta .cta-btn{
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  font-family: var(--fd);
+  font-weight: 700;
+  font-size: .95rem;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+  background: var(--accent);
+  text-decoration: none;
+  padding: .7rem 1.15rem;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px oklch(60% 0.22 155/.2), 0 0 22px var(--glow);
+  transition: transform .2s var(--eo), box-shadow .2s var(--eo);
+}
+.prose .allin-cta .cta-btn:hover{
+  color: var(--paper);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px oklch(60% 0.22 155/.35), 0 0 28px var(--glow);
+}
 .prose .flow-caption{
   --flow-w: min(1100px, 96vw);
   width: var(--flow-w);
   max-width: none;
-  margin: var(--s3) auto var(--s2);
+  margin: var(--s8) auto var(--s3);
   margin-inline: calc((100% - var(--flow-w)) / 2);
   font-family: var(--fm);
   font-size: .78rem;
   letter-spacing: .04em;
   color: var(--neutral);
-  text-align: center;
+  text-align: left;
 }
-.prose .flow-source{
-  --flow-w: min(1100px, 96vw);
-  width: var(--flow-w);
-  max-width: none;
-  margin: var(--s4) auto var(--s8);
-  margin-inline: calc((100% - var(--flow-w)) / 2);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3) var(--s6);
-  justify-content: center;
-  font-family: var(--fm);
-  font-size: .78rem;
-}
-.prose .flow-source a{
-  color: var(--neutral);
-  text-decoration: none;
-  border-bottom: 1px dashed var(--rule);
-  padding-bottom: .1em;
-}
-.prose .flow-source a:hover{color: var(--accent); border-color: var(--accent)}
-
 /* Page enter + scroll reveal (Helio-3 pattern) */
 @keyframes luipy-fade-in{
   from{opacity:0}
@@ -209,7 +302,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 <div class="page">
 
   <header class="top enter-nav">
-    <a class="mark" href="/en/"><span class="d" aria-hidden="true"></span>luipy</a>
+    <a class="mark" href="/en/">luipy</a>
     <div class="end">
       <nav class="langs" aria-label="Language">
         <a href="/maestro/" hreflang="es" lang="es">ES</a>
@@ -221,28 +314,86 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   </header>
 
   <article class="prose">
-    <p class="meta enter-item" style="--enter:1">Case · live system · EN scaffold</p>
+    <p class="meta enter-item" style="--enter:1">Case · production</p>
     <div class="title-row">
-      <h1 class="enter-item" style="--enter:2">Maestro, Discord <span class="g">orchestrator</span>.</h1>
+      <h1 class="enter-item" style="--enter:2">Maestro. Orchestrate <span class="g">without reinventing</span>.</h1>
       <img class="portrait enter-item" style="--enter:3" src="/maestro/maestro.png" width="640" height="640" alt="Maestro: dark robot with headphones and golden eyes" decoding="async" fetchpriority="high">
     </div>
-    <p class="lede enter-item" style="--enter:4">English copy for this page is not written yet. The route <code>/en/maestro/</code> is ready; switch language above, or read the Spanish case.</p>
+    <p class="lede enter-item" style="--enter:4">I do not need an architecture with a thousand names. I do not need a heavy stack, a dedicated UI, vector databases, complex orchestration frameworks, or the most powerful AI model on the market.</p>
 
-    <p class="reveal" style="--reveal-delay:0ms">Architecture diagrams (language-neutral) stay available:</p>
-    <p class="flow-source reveal" style="--reveal-delay:60ms">
-      <a href="/maestro/maestro-flow.architecture.html" target="_blank" rel="noopener noreferrer">Flow map</a>
-      <a href="/maestro/maestro-runtime-laya-chatgpt.architecture.html" target="_blank" rel="noopener noreferrer">Laya + peer map</a>
-      <a href="/maestro/maestro-fleet.architecture.html" target="_blank" rel="noopener noreferrer">Fleet hosts</a>
-      <a href="/maestro/" hreflang="es">Full Spanish page</a>
-    </p>
+    <p class="reveal" style="--reveal-delay:40ms">I only need to connect tools that already work, a few lines of Python, and well-structured memory.</p>
+
+    <p class="reveal" style="--reveal-delay:80ms">That philosophy is how Maestro was born: a project that has become a core part of my day-to-day as a developer and systems administrator.</p>
+
+    <p class="reveal" style="--reveal-delay:120ms">Maestro is an orchestration system built to connect agents, projects, tools, services, and infrastructure.</p>
+
+    <p class="flow-caption reveal" style="--reveal-delay:140ms">Basic flow</p>
+    <div class="flow-map flow-map--basico reveal" style="--reveal-delay:160ms">
+      <iframe
+        src="/maestro/basico.html"
+        title="Maestro Basic diagram: clickable nodes"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </div>
+    <div class="allin-cta reveal" style="--reveal-delay:200ms">
+      <div class="cta-copy">
+        <p class="eyebrow">Full map</p>
+        <p class="hint">The same view I use in ops: fleet, schedules, skills, and the detail of each piece.</p>
+      </div>
+      <a class="cta-btn" href="/maestro/map/#allin" target="_blank" rel="noopener noreferrer">Open All-in →</a>
+    </div>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">Day to day</h2>
+    <p class="reveal" style="--reveal-delay:40ms">I talk to it like another employee, through Discord.</p>
+    <p class="reveal" style="--reveal-delay:70ms">It has its own digital identity, its own accounts for mail and cloud, and its own access and permissions. It does not need to use my personal accounts to work.</p>
+    <p class="reveal" style="--reveal-delay:100ms">Maestro reads its catalog, injects only the context each case needs, and opens a scoped session. It runs as a daemon on the server, executes, and reaches wherever it must over SSH.</p>
+    <p class="reveal" style="--reveal-delay:130ms">Each Discord thread stays bound to its own session: I can leave it on Monday, come back on Thursday, paste a log or a screenshot, and continue without re-explaining anything. Or open another 15 sessions that never mix, without losing the thread.</p>
+    <p class="reveal" style="--reveal-delay:160ms">A conventional agent only sees what sits in its working folder. Maestro sees what it needs: it crosses hosts, tools, projects.</p>
+    <p class="reveal" style="--reveal-delay:180ms">Conceptually, Maestro works like an empty walnut. The shell is always the same: a general logic and memory that define how to communicate, where to look things up, how to use tools, how to manage a session, and how to take a task from start to finish. The inside, by contrast, is filled dynamically each session. Only the memory, knowledge, and tools of the project or service it needs to work with get injected.</p>
+    <p class="reveal" style="--reveal-delay:200ms">I do not need ten bots with ten names, ten personalities, and ten different configs. I need one that knows how to acquire the right context at the right time.</p>
+    <p class="punch reveal" style="--reveal-delay:220ms">I do not specialize agents. I specialize their context.</p>
+    <p class="reveal" style="--reveal-delay:240ms">Maestro’s thesis is clear: nothing here is new. These are pieces that already exist, well joined. Segmented memory, specialized skills, and reusable tools.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">A normal request</h2>
+    <p class="reveal" style="--reveal-delay:40ms">A normal request to Maestro might look like this:</p>
+    <div class="petition reveal" style="--reveal-delay:80ms">
+      <p>Schedule the following tasks for tonight.</p>
+      <p>Delegate to sub-agents.</p>
+      <p>Update project H: fix the attached bug list and implement the new features.</p>
+      <p>Do the simple changes yourself.</p>
+      <p>Review the sub-agents’ work every 15 minutes.</p>
+      <p>Test the final result in the browser and take screenshots.</p>
+      <p>Deploy the update to staging | production | Steam ...</p>
+      <p>Write a professional Typst report on everything done.</p>
+      <p>Prepare a draft to inform users.</p>
+      <p>Email me the report, screenshots, and draft.</p>
+      <p>Document everything in Redmine | Jira | Trello ...</p>
+    </div>
+    <p class="reveal" style="--reveal-delay:40ms">All in natural language.</p>
+    <ul class="nos reveal" style="--reveal-delay:80ms">
+      <li>No logging into the server.</li>
+      <li>No weird APIs.</li>
+      <li>No dedicated UIs.</li>
+      <li>No dependence on frontier models.</li>
+      <li>No repeating context.</li>
+      <li>No grinding out prompts.</li>
+    </ul>
+    <p class="reveal" style="--reveal-delay:100ms">It already knows where everything lives, which tools to use, and how to behave.</p>
+    <p class="reveal" style="--reveal-delay:130ms">And if a script can solve it, it does not even need an LLM.</p>
+    <p class="punch reveal" style="--reveal-delay:160ms">I reinvented nothing. I built a system where every piece knows how to work with the others.</p>
 
     <p class="close reveal" style="--reveal-delay:100ms">
-      <a href="/en/#work">Back to cases</a>
+      <a href="/en/#work">Back to real cases</a>
     </p>
   </article>
 
   <footer class="foot">
     <span>© 2026 Luipy · Maestro</span>
+    <span class="visit-count" title="ldeluipy.es">
+      <span data-visit-count>—</span>
+      <span>visits</span>
+    </span>
     <a href="/en/">ldeluipy.es</a>
   </footer>
 
@@ -256,6 +407,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
     nodes.forEach(function (el) { el.classList.add("in"); });
     return;
   }
+  /* After the nav is on screen (0.35s + ~0.5s of fade); overlaps the last hero item. */
   var afterNav = 900;
   function observe() {
     var io = new IntersectionObserver(
@@ -273,5 +425,6 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   setTimeout(observe, afterNav);
 })();
 </script>
+<script src="/hits.js?v=20260930a" defer></script>
 </body>
 </html>

@@ -60,7 +60,6 @@
   var ban = document.getElementById("banner"), last = 0;
   addEventListener("scroll", function(){ var y = scrollY; ban.classList.toggle("hide", y > last && y > 120); last = y; }, { passive: true });
 
-  smoothMarquee("marq", 85);
   smoothMarquee("fmarq", 65);
 
   function bindCopy(id, attr){

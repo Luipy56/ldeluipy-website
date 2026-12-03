@@ -1,4 +1,4 @@
-/* Merge: Photographic cover + Atmospheric marquee/glow + Map diagram
+/* Merge: Photographic cover + Map diagram + footer marquee
  * display: Sora · body: IBM Plex Sans · mono: JetBrains Mono
  * dark aurora · green #0f0
  * Self-hosted latin only · font-display:optional → no late-swap CLS */
@@ -50,14 +50,16 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .langs a:hover{color:var(--accent)}
 .langs .sep{color:var(--rule);user-select:none}
 
-/* Photographic cover */
+/* Photographic cover — bottom of .art lands on --paper so cover→body has no hard shelf */
 .cover{min-height:92svh;position:relative;display:flex;align-items:flex-end;padding:max(6vw,var(--s16)) max(4vw,var(--s8)) var(--s16);overflow:hidden}
 .cover .art{position:absolute;inset:0;z-index:0;
   background:
+    linear-gradient(to bottom,transparent 58%,var(--paper) 100%),
     radial-gradient(55% 70% at 78% 18%,oklch(48% 0.12 155/.22),transparent 68%),
-    linear-gradient(160deg,oklch(18% 0.03 160),oklch(12% 0.02 160));}
+    linear-gradient(160deg,oklch(18% 0.03 160),var(--paper));}
 .cover .art::after{content:"";position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;
-  background:repeating-linear-gradient(115deg,oklch(100% 0 0/.03) 0 2px,transparent 2px 8px)}
+  background:repeating-linear-gradient(115deg,oklch(100% 0 0/.03) 0 2px,transparent 2px 8px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 50%,transparent 100%)}
 .cover .c{position:relative;z-index:2;max-width:min(52rem,92vw)}
 .cover .k{font-family:var(--fm);font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2)}
 .cover h1{font-size:clamp(2.8rem,8vw,6.5rem);margin-top:var(--s4);max-width:14ch;letter-spacing:-0.01em;word-break:normal;overflow-wrap:normal}
@@ -65,25 +67,12 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover p{color:var(--muted);font-size:1.2rem;max-width:44ch;margin-top:var(--s6)}
 .cover .a{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s8)}
 
-/* Atmospheric marquee band */
-.marquee{margin-top:var(--s16);border-block:1px solid var(--rule);overflow:hidden;padding-block:var(--s4);
-  min-height:calc(2rem * 1.1 + 2 * var(--s4));contain:layout style;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.marquee .track{display:inline-flex;white-space:nowrap;will-change:transform;backface-visibility:hidden}
-.marquee span{font-family:var(--fd);font-weight:700;font-size:2rem;line-height:1.1;letter-spacing:-0.02em;color:var(--neutral)}
-.marquee span em{font-style:normal;color:var(--accent)}
-/* sections */
+/* sections — first body block sits closer after cover */
 .section{padding-block:var(--s24)}
+.cover + .section{padding-top:var(--s12)}
 .section .head{max-width:52ch;margin-bottom:var(--s12)}
 .section .head h2{font-size:2.7rem}
 .section .head p{color:var(--muted);margin-top:var(--s4);font-size:1.2rem}
-
-/* capabilities — typographic rows, not equal cards */
-.caps{display:flex;flex-direction:column;border-top:1px solid var(--rule);max-width:68rem}
-.cap{display:grid;grid-template-columns:minmax(11rem,16rem) minmax(0,1fr);gap:var(--s3) var(--s10);padding-block:var(--s8);border-bottom:1px solid var(--rule);align-items:baseline}
-.cap h3{font-size:1.35rem;margin:0;letter-spacing:-0.02em}
-.cap p{color:var(--muted);font-size:1.05rem;margin:0;max-width:48ch}
-@media(max-width:720px){.cap{grid-template-columns:1fr;gap:var(--s2);padding-block:var(--s6)}}
 
 /* map diagram */
 .map{position:relative;margin-block:var(--s8) var(--s12)}
@@ -356,9 +345,9 @@ a.frame:nth-child(3) .bg{background:linear-gradient(150deg,oklch(40% 0.12 175),o
 /* Helio-3 — neon green (#39ff14); was purple, swapped off Withered */
 a.frame:nth-child(4){--edge:oklch(82% 0.22 140);--bloom:140}
 a.frame:nth-child(4) .bg{background:linear-gradient(150deg,oklch(42% 0.16 140),oklch(16% 0.06 145))}
-/* betterclip — Modern Mac selected accent (#007aff) */
-a.frame:nth-child(5){--edge:oklch(68% 0.16 250);--bloom:250}
-a.frame:nth-child(5) .bg{background:linear-gradient(150deg,oklch(38% 0.12 250),oklch(16% 0.05 255))}
+/* EMS — amber primary (#ff991c / oklch hue ~65) */
+a.frame:nth-child(5){--edge:oklch(78% 0.16 65);--bloom:65}
+a.frame:nth-child(5) .bg{background:linear-gradient(150deg,oklch(42% 0.14 65),oklch(18% 0.06 55))}
 /* Serra — brand orange (#fb5412) */
 a.frame:nth-child(6){--edge:oklch(72% 0.18 40);--bloom:40}
 a.frame:nth-child(6) .bg{background:linear-gradient(150deg,oklch(42% 0.15 40),oklch(18% 0.06 35))}
@@ -461,7 +450,7 @@ a.frame.gold:is(:hover,:focus-visible) .go{color:oklch(88% 0.14 90)}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   body::before{opacity:.5}
-  .marquee .track,.mfoot .fmarq .track{transform:none}
+  .mfoot .fmarq .track{transform:none}
   .edge.flow,.edge.loop,.n-box.pulse{animation:none}
   a.frame,a.frame.in{opacity:1;transform:none;transition:none;box-shadow:none}
   a.frame::before{opacity:0!important}

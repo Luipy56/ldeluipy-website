@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Maestro · Básico (embed)</title>
+<link rel="icon" href="/maestro/maestro.png" type="image/png">
+<link rel="apple-touch-icon" href="/maestro/maestro.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#0c0f14;--panel:#141a22;--panel2:#0c0f14;--line:#2a3340;--text:#e8eef5;--muted:#8b9bb0;
+  --c-user:#5b9fd4;--c-orch:#7dd3a8;--c-compute:#c4a5f5;--c-embed:#f0c674;
+  --c-vector:#f0a070;--c-seed:#9aa5b5;--c-ext:#e88;--c-host:#6ec6ff;--accent:#7dd3a8;
+  --k-user:var(--c-user);--k-step:var(--c-orch);--k-decision:var(--c-seed);--k-fallback:var(--c-vector);
+  --k-agent:var(--c-compute);--k-laya:var(--c-seed);--k-data:var(--c-embed);--k-ext:var(--c-ext);--k-host:var(--c-host);
+  --font:ui-sans-serif,system-ui,"Segoe UI",sans-serif;--mono:ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+.wrap{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:
+    radial-gradient(ellipse at 15% 20%,#13201a 0%,transparent 45%),
+    radial-gradient(ellipse at 85% 80%,#141a29 0%,transparent 45%),var(--bg)}
+.wrap.panning{cursor:grabbing}
+.wrap *{user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:0;top:0;width:1600px;height:720px;transform-origin:0 0}
+.rg{position:absolute;border:1px dashed #2c3a4a;border-radius:14px;z-index:0;pointer-events:none}
+.rg span{position:absolute;top:-.6rem;left:.7rem;background:var(--bg);padding:0 .4rem;font:600 .62rem var(--mono);color:#6b7c92;letter-spacing:.04em}
+.node{position:absolute;min-width:118px;max-width:148px;width:146px;padding:.42rem .5rem;border-radius:8px;border:1px solid var(--line);background:#10161e;cursor:pointer;z-index:2;transition:opacity .22s,box-shadow .22s,transform .22s}
+.node:hover{background:#121820}
+.node .role{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.node .lbl{font-size:.78rem;font-weight:600;margin-top:.08rem;line-height:1.18}
+.node .tech{font-size:.62rem;color:var(--muted);margin-top:.12rem;font-family:var(--mono);line-height:1.25;word-break:break-word}
+.node .go{margin-top:.28rem;font:700 .55rem var(--mono);color:var(--accent);letter-spacing:.02em}
+.node.k-fallback{border-style:dashed}
+.node.dim{opacity:.28}
+.node.near{opacity:.92}
+.node.on{opacity:1;box-shadow:0 0 0 2px var(--kc,var(--accent)),0 0 18px color-mix(in srgb,var(--kc,var(--accent)) 40%,transparent);transform:translateY(-1px);z-index:4}
+.node[data-role=user]{--kc:var(--c-user);border-color:var(--c-user)}
+.node[data-role=orch]{--kc:var(--c-orch);border-color:var(--c-orch)}
+.node[data-role=compute]{--kc:var(--c-compute);border-color:var(--c-compute)}
+.node[data-role=embed]{--kc:var(--c-embed);border-color:var(--c-embed)}
+.node[data-role=vector]{--kc:var(--c-vector);border-color:var(--c-vector)}
+.node[data-role=seed]{--kc:var(--c-seed);border-color:var(--c-seed)}
+.node[data-role=ext]{--kc:var(--c-ext);border-color:var(--c-ext)}
+.node[data-role=host]{--kc:var(--c-host);border-color:var(--c-host)}
+svg#wires{position:absolute;left:0;top:0;z-index:1;overflow:visible}
+.w{fill:none;stroke:#46566a;stroke-width:1.6;opacity:.55;transition:opacity .3s,stroke .3s}
+.w.fb{stroke:#9c6c48;stroke-dasharray:6 4}
+.w.alt{stroke-dasharray:2 4}
+.w.dim{opacity:.12}
+.w.near{opacity:.9;stroke:var(--accent);stroke-width:2.2}
+.w.fb.near{stroke:var(--k-fallback)}
+.el{position:absolute;transform:translate(-50%,-50%);font:700 .56rem/1 var(--mono);padding:.16rem .34rem;border-radius:4px;background:#0b0e13;border:1px solid #2b3747;color:#9fb0c4;z-index:3;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.el.fb{color:#f0a070;border-color:#5a3e28}
+.el.dim{opacity:.15}
+.el.near{color:#0b0e13;background:var(--accent);border-color:var(--accent)}
+.el.fb.near{background:var(--k-fallback);border-color:var(--k-fallback)}
+#tip{position:absolute;z-index:20;max-width:min(340px,92vw);padding:.7rem .8rem .75rem;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);box-shadow:0 12px 40px #0008;display:none;pointer-events:auto}
+#tip.open{display:block}
+#tip .pill{display:inline-block;font:700 .55rem/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--kc);border:1px solid var(--kc);border-radius:999px;padding:.18rem .42rem;margin-bottom:.35rem}
+#tip h3{margin:0 0 .25rem;font-size:.95rem;line-height:1.25}
+#tip .code{font:.62rem/1.35 var(--mono);color:#a7c3e0;margin:0 0 .35rem}
+#tip p{margin:0;font-size:.78rem;line-height:1.45;color:#d3dbe6}
+#tip a.goout{display:inline-flex;margin-top:.55rem;font:700 .68rem var(--mono);color:var(--accent);text-decoration:none;border:1px solid #2f5a47;background:#10201a;border-radius:6px;padding:.35rem .55rem}
+#tip a.goout:hover{border-color:var(--accent)}
+.hintbar{position:absolute;left:.55rem;bottom:.45rem;z-index:15;font:600 .58rem/1.3 var(--mono);color:#5f6f84;pointer-events:none;background:#0c0f14cc;padding:.2rem .4rem;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><div id="stage"></div></div>
+<div id="tip" role="dialog" aria-live="polite"></div>
+<div class="hintbar">clic · detalle · Esc cierra · rueda zoom · arrastrar</div>
+<script>
+const KIND={user:"operador",step:"orquestación",decision:"decisión",fallback:"fallback",
+  agent:"ejecución",laya:"inyección / Laya",data:"catálogo / memoria",ext:"externo",host:"host flota"};
+const ROLE={user:"user",step:"orch",decision:"seed",fallback:"vector",agent:"compute",laya:"seed",data:"embed",ext:"ext",host:"host"};
+const ROLE_LBL={user:"operador",orch:"orquestación",compute:"ejecución",embed:"catálogo",vector:"fallback",seed:"decisión / Laya",ext:"externo",host:"host flota"};
+const MAP="/maestro/map/";
+const D={};
+D.basico={name:"★ Flujo básico",short:"Básico",th:[1,2,3],
+W:1600,H:720,
+intro:"Espina: Luipy → Discord → Maestro (+ Schedules) → cursor-agent → lu-zero → Flota. Laya (1 nodo) encima de Maestro; Catálogo (1 nodo) + Inyección a la derecha. Sin despiece: eso va en All-in. Sin flota parecería que Maestro no actúa en ningún sitio.",
+nodes:[
+ {id:"luipy",k:"user",c:0,r:2.0,t:"Luipy",s:"operador · allowlist",d:"El operador escribe en Discord: slash, @Maestro o un follow-up en el hilo."},
+ {id:"discord",k:"ext",c:1.3,r:2.0,t:"Discord",s:"slash · @Maestro · hilos",d:"Discord solo transporta. Texto y ficheros entran y salen por aquí; el nodo de abajo es el hangar de ficheros.",go:"entrada"},
+ {id:"att",k:"data",c:1.3,r:3.25,t:"Adjuntos",s:"attachments · outbound",d:"Un solo hangar bajo Discord. Entrada: el operario adjunta → Maestro guarda en data/attachments/{hilo}/ y mete las rutas en el pedido. Salida: el agente deja ficheros en data/outbound/{hilo}/ → Maestro los adjunta al publicar. Tipo no permitido / demasiado grande: aviso y se sigue.",go:"entrega"},
+ {id:"maestro",k:"step",c:3.0,r:2.0,t:"Maestro",s:"daemon · orquestador",d:"Centro de la espina: proceso systemd siempre vivo en lu-zero (maestro.service). Sube a Laya o al Fallback; el catálogo vive a la derecha. Distinto del cursor-agent (efímero). Debajo: schedules del propio daemon.",go:"entrada"},
+ {id:"sched",k:"data",c:3.0,r:3.45,t:"Schedules",s:"ticker · UTC · durable",d:"Recordatorios/watches en el daemon (~60s), no en el agent. registry.json + /schedule · NL. Acciones: discord_post, redmine_note, script, thread_prompt. Detalle en All-in / Guts.",go:"guts",th:[1]},
+ {id:"laya",k:"laya",c:3.0,r:0.15,t:"Laya",s:"amvara8 · decide",d:"Encima de Maestro. Un decisor (choice + confidence): harm, modo, proyecto, calidad. No ejecuta. El despiece de cada gate está en All-in / diagrama Laya.",go:"laya",th:[1]},
+ {id:"fb",k:"fallback",c:1.5,r:0.15,t:"Fallback",s:"si falla → sigue",d:"A la izquierda de Laya. Si Laya falla o duda: heurística / router / resolve_from_text. El pedido no se pierde.",},
+ {id:"catalog",k:"data",c:4.05,r:0.15,t:"Catálogo",s:"hosts · packs · índice",d:"A la derecha de Laya. Fuente de verdad en disco (hosts, proyectos, skills, tools). Lo no catalogado no existe. El despiece está en All-in / Proyecto / Cachitos. Sigue a Inyección.",th:[2,3],go:"proyecto"},
+ {id:"inject",k:"laya",c:5.0,r:0.15,t:"Inyección",s:"CONTEXT · sesión",d:"A la derecha del tronco Catálogo. Mete en el turno solo lo necesario (contexto de proyecto/sesión). Baja al agente en la espina.",th:[2],go:"sesion"},
+ {id:"agent",k:"agent",c:5.0,r:2.0,t:"cursor-agent",s:"piensa · edita · tools",d:"En la espina principal, bajo Inyección. cursor-agent o agent-local. Usa Skills y Herramientas del árbol Catálogo cuando tocan. Siempre corre en lu-zero (siguiente nodo).",go:"turno"},
+ {id:"luzero",k:"host",c:6.45,r:2.0,t:"lu-zero",s:"casa · runner",d:"Host Maestro: aquí vive el daemon y aquí arranca siempre cursor-agent. Remoto = SSH desde lu-zero, no otro runner.",go:"flota",th:[3]},
+ {id:"fleet",k:"host",c:6.45,r:0.35,t:"Flota",s:"10 hosts · oficios",d:"Resto de la flota (lu-one, lu-oracle, amvara2–10…). Cada host tiene oficio en el catálogo; el agente llega por SSH cuando el trabajo toca ese sitio. Detalle en «Flota».",go:"flota",th:[3]},
+],
+edges:[
+ ["luipy","discord"],["discord","maestro"],
+ ["discord","att","entra","alt",{sa:"b",sb:"t"}],
+ ["maestro","att","sale","main",{sa:"b",sb:"r",k:80}],
+ ["maestro","laya","consulta",{sa:"t",sb:"b"}],
+ ["maestro","sched","ticker","alt",{sa:"b",sb:"t"}],
+ ["maestro","fb","si falla","fb",{sa:"l",sb:"b",k:55}],
+ ["maestro","catalog","","main",{sa:"t",sb:"b",k:70}],
+ ["catalog","inject"],
+ ["inject","agent","","alt",{sa:"b",sb:"t"}],
+ ["maestro","agent","","main",{sa:"r",sb:"l"}],
+ ["agent","luzero","corre aquí"],
+ ["luzero","fleet","SSH · oficios","alt",{sa:"t",sb:"b"}],
+ ["agent","maestro","entrega","main",{sa:"b",sb:"b",k:110}],
+ ["maestro","discord","publicar","main",{sa:"b",sb:"b",k:100}],
+ ["discord","luipy","","main",{sa:"b",sb:"b",k:70}],
+],
+tour:["luipy","luipy>discord","discord>att","discord>maestro","maestro>laya","maestro>sched","maestro>fb","maestro>catalog","catalog>inject","maestro>agent","inject>agent","agent>luzero","luzero>fleet","agent>maestro","maestro>att","maestro>discord","discord>luipy",{end:true}]
+};
+
+let W=1600,H=720,PX=180,PY=126,X0=14,Y0=22,NW=146;
+const NS="http://www.w3.org/2000/svg";
+const X=c=>X0+c*PX, Y=r=>Y0+r*PY;
+const $=s=>document.querySelector(s);
+let explore=null,rects={},paths={},view={z:1,x:0,y:0},baseScale=1,panning=false,pan0=null,suppressClick=false;
+
+function applyDims(d){
+  W=d.W||1600;H=d.H||720;PX=d.PX||180;PY=d.PY||126;X0=d.X0||14;Y0=d.Y0||22;NW=d.NW||146;
+  const st=$("#stage");st.style.width=W+"px";st.style.height=H+"px";
+}
+function sidePt(r,s){
+  if(s==="r")return{x:r.x+r.w,y:r.y+r.h/2,dx:1,dy:0};
+  if(s==="l")return{x:r.x,y:r.y+r.h/2,dx:-1,dy:0};
+  if(s==="t")return{x:r.x+r.w/2,y:r.y,dx:0,dy:-1};
+  return{x:r.x+r.w/2,y:r.y+r.h,dx:0,dy:1};
+}
+function autoSides(A,B){
+  const dx=(B.x+B.w/2)-(A.x+A.w/2),dy=(B.y+B.h/2)-(A.y+A.h/2);
+  if(Math.abs(dx)>=Math.abs(dy)*1.15)return dx>0?["r","l"]:["l","r"];
+  return dy>0?["b","t"]:["t","b"];
+}
+function geom(e){
+  const [a,b,,,o={}]=e;const A=rects[a],B=rects[b];
+  const [sa,sb]=o.sa?[o.sa,o.sb]:autoSides(A,B);
+  const p1=sidePt(A,sa),p2=sidePt(B,sb);
+  const dist=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+  const k=o.k||Math.max(26,dist*0.42);
+  let nx=-(p2.y-p1.y),ny=p2.x-p1.x;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+  const bend=o.bend||0;
+  const c1={x:p1.x+p1.dx*k+nx*bend,y:p1.y+p1.dy*k+ny*bend};
+  const c2={x:p2.x+p2.dx*k+nx*bend,y:p2.y+p2.dy*k+ny*bend};
+  const mid={x:(p1.x+3*c1.x+3*c2.x+p2.x)/8,y:(p1.y+3*c1.y+3*c2.y+p2.y)/8};
+  return{d:`M${p1.x},${p1.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`,mid};
+}
+
+function fit(){
+  const w=$("#wrap"),cw=w.clientWidth,ch=w.clientHeight;
+  baseScale=Math.min(cw/W,ch/H)*0.96;
+  const s=baseScale*view.z;
+  const tx=(cw-W*s)/2+view.x,ty=(ch-H*s)/2+view.y;
+  $("#stage").style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+}
+function bumpZoom(f,cx,cy){
+  const w=$("#wrap"),r=w.getBoundingClientRect();
+  const mx=(cx??(r.left+r.width/2))-r.left,my=(cy??(r.top+r.height/2))-r.top;
+  const old=baseScale*view.z;
+  const nz=Math.min(2.6,Math.max(0.55,view.z*f));
+  const neu=baseScale*nz;
+  view.x=mx-(mx-view.x)*(neu/old);
+  view.y=my-(my-view.y)*(neu/old);
+  view.z=nz;fit();
+}
+function resetView(){view={z:1,x:0,y:0};fit();}
+
+function openMap(hash){
+  const url=MAP+(hash?("#"+hash):"#basico");
+  try{ if(window.top&&window.top!==window){window.top.open(url,"_blank","noopener,noreferrer");return;} }catch(_){}
+  window.open(url,"_blank","noopener,noreferrer");
+}
+
+function tipFor(n){
+  const tip=$("#tip");
+  if(!n){tip.classList.remove("open");tip.innerHTML="";return;}
+  const role=ROLE[n.k]||"orch";
+  tip.style.setProperty("--kc",`var(--k-${n.k})`);
+  tip.innerHTML=`<span class="pill">${KIND[n.k]||n.k}</span><h3>${n.t}</h3>`+
+    (n.s?`<div class="code">${n.s}</div>`:"")+`<p>${n.d||""}</p>`+
+    (n.go?`<a class="goout" href="${MAP}#${n.go}" target="_blank" rel="noopener noreferrer">Abrir «${n.go}» en All-in →</a>`:"");
+  tip.classList.add("open");
+  // place tip bottom-right-ish inside wrap
+  const wr=$("#wrap").getBoundingClientRect();
+  tip.style.left="auto";tip.style.right="12px";tip.style.top="12px";tip.style.bottom="auto";
+  // keep inside on narrow
+  requestAnimationFrame(()=>{
+    const tr=tip.getBoundingClientRect();
+    if(tr.bottom>wr.bottom-8){tip.style.top="auto";tip.style.bottom="28px";}
+  });
+}
+
+function paint(){
+  const d=D.basico;
+  const near=new Set(),nearE=new Set();
+  if(explore){d.edges.forEach(e=>{if(e[0]===explore||e[1]===explore){near.add(e[0]);near.add(e[1]);nearE.add(e[0]+">"+e[1]);}});}
+  document.querySelectorAll("#stage .node").forEach(el=>{
+    const id=el.dataset.id;el.classList.remove("on","dim","near");
+    if(!explore)return;
+    el.classList.add(id===explore?"on":near.has(id)?"near":"dim");
+  });
+  Object.entries(paths).forEach(([k,p])=>{
+    p.classList.remove("near","dim");
+    if(!explore)return;
+    p.classList.add(nearE.has(k)?"near":"dim");
+  });
+  document.querySelectorAll("#stage .el").forEach(l=>{
+    l.classList.remove("near","dim");
+    if(!explore)return;
+    l.classList.add(nearE.has(l.dataset.k)?"near":"dim");
+  });
+  tipFor(explore?d.nodes.find(n=>n.id===explore):null);
+}
+
+function build(){
+  const d=D.basico,st=$("#stage");st.innerHTML="";rects={};paths={};
+  applyDims(d);
+  const nh=110;
+  (d.regions||[]).forEach(g=>{
+    const el=document.createElement("div");el.className="rg";
+    el.style.left=(X(g.c0)-12)+"px";el.style.top=(Y(g.r0)-14)+"px";
+    el.style.width=(X(g.c1)-X(g.c0)+NW+24)+"px";el.style.height=(Y(g.r1)-Y(g.r0)+nh)+"px";
+    el.innerHTML=`<span>${g.label}</span>`;st.appendChild(el);
+  });
+  const svg=document.createElementNS(NS,"svg");svg.id="wires";svg.setAttribute("width",W);svg.setAttribute("height",H);
+  const mk=(id,col)=>`<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`;
+  svg.innerHTML=`<defs>${mk("m","#5a6b80")}${mk("mfb","#9c6c48")}</defs>`;
+  st.appendChild(svg);
+  d.nodes.forEach(n=>{
+    const role=ROLE[n.k]||"orch";
+    const el=document.createElement("div");
+    el.className="node k-"+n.k;el.dataset.id=n.id;el.dataset.role=role;
+    el.style.left=X(n.c)+"px";el.style.top=Y(n.r)+"px";el.style.setProperty("--kc",`var(--k-${n.k})`);
+    el.innerHTML=`<div class="role">${ROLE_LBL[role]||KIND[n.k]}</div><div class="lbl">${n.t}</div>`+
+      (n.s?`<div class="tech">${n.s}</div>`:"")+
+      (n.go?`<div class="go" data-go="${n.go}">→ detalle</div>`:"");
+    el.onclick=ev=>{
+      if(suppressClick){suppressClick=false;return;}
+      const g=ev.target.closest(".go");
+      if(g){openMap(g.dataset.go);return;}
+      explore=explore===n.id?null:n.id;paint();
+    };
+    st.appendChild(el);
+  });
+  st.querySelectorAll(".node").forEach(el=>{rects[el.dataset.id]={x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight};});
+  d.edges.forEach(e=>{
+    const k=e[0]+">"+e[1],type=e[3]||"main",g=geom(e);
+    const p=document.createElementNS(NS,"path");p.setAttribute("d",g.d);
+    p.setAttribute("class","w "+(type==="main"?"":type));p.dataset.k=k;p.dataset.type=type;
+    p.setAttribute("marker-end",`url(#${type==="fb"?"mfb":"m"})`);svg.appendChild(p);paths[k]=p;
+    if(e[2]){const l=document.createElement("div");l.className="el"+(type==="fb"?" fb":"");l.dataset.k=k;
+      l.textContent=e[2];l.style.left=g.mid.x+"px";l.style.top=g.mid.y+"px";st.appendChild(l);}
+  });
+  fit();paint();
+}
+
+(()=>{
+  const wrap=$("#wrap");
+  wrap.addEventListener("wheel",e=>{
+    e.preventDefault();
+    const f=Math.exp(-e.deltaY*0.00155);
+    bumpZoom(Math.min(1.12,Math.max(1/1.12,f)),e.clientX,e.clientY);
+  },{passive:false});
+  wrap.addEventListener("pointerdown",e=>{
+    if(e.button!==0&&e.button!==1)return;
+    if(e.target.closest(".node")&&e.button===0)return;
+    if(e.target.closest("#tip"))return;
+    e.preventDefault();
+    panning=true;pan0={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};
+    wrap.classList.add("panning");wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener("pointermove",e=>{
+    if(!panning||!pan0)return;
+    const dx=e.clientX-pan0.x,dy=e.clientY-pan0.y;
+    if(Math.hypot(dx,dy)>3)pan0.moved=true;
+    view.x=pan0.vx+dx;view.y=pan0.vy+dy;fit();
+  });
+  const endPan=e=>{
+    const moved=pan0&&pan0.moved;
+    if(moved)suppressClick=true;
+    const bgTap=!moved&&e&&e.button===0&&!e.target.closest(".node")&&!e.target.closest("#tip");
+    panning=false;wrap.classList.remove("panning");pan0=null;
+    if(bgTap&&explore){explore=null;paint();}
+  };
+  wrap.addEventListener("pointerup",endPan);wrap.addEventListener("pointercancel",endPan);
+})();
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){explore=null;paint();}
+  else if(e.key==="Home"){e.preventDefault();resetView();}
+  else if(e.key==="+"||e.key==="="){e.preventDefault();bumpZoom(1.14);}
+  else if(e.key==="-"||e.key==="_"){e.preventDefault();bumpZoom(1/1.14);}
+});
+addEventListener("resize",fit);
+build();
+</script>
+</body>
+</html>
