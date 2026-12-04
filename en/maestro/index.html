@@ -47,6 +47,9 @@
   --fd:"Sora",system-ui,sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fm:"JetBrains Mono",monospace;
   --s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.25rem;--s6:1.5rem;--s8:2rem;--s10:2.5rem;--s12:3rem;--s16:4rem;--s20:5rem;--s24:6rem;
   --shell:72rem;--measure:40rem;--pad-x:clamp(1.25rem,4vw,2rem);
+  --panel-r:22px;
+  --panel-border:1px solid rgba(255,255,255,.14);
+  --panel-shadow:0 24px 64px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1);
   --eo:cubic-bezier(0.16,1,0.3,1);
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -79,7 +82,14 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   50%{transform:translateX(-50%) translate3d(0,-24px,0) scale(1.04)}
 }
 
-/* Topbar */
+/* Topbar sticky + glass */
+.topbar-shell{
+  position:sticky;top:0;z-index:30;
+  backdrop-filter:blur(18px) saturate(1.25);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+  background:rgba(7,11,9,.72);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
 .topbar{
   position:relative;z-index:10;
   display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;
@@ -162,9 +172,9 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .btn--ghost:hover{background:rgba(255,255,255,.1);color:var(--ink)}
 .hero__visual{display:flex;justify-content:center;perspective:1200px}
 .hero__photo{
-  margin:0;width:min(100%,420px);border-radius:22px;overflow:hidden;
-  border:1px solid rgba(255,255,255,.14);
-  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12),0 0 48px var(--glow);
+  margin:0;width:min(100%,420px);border-radius:var(--panel-r);overflow:hidden;
+  border:var(--panel-border);
+  box-shadow:var(--panel-shadow),0 0 48px var(--glow);
   transform:rotateY(-8deg) rotateX(4deg);
   animation:hero-tilt 8s ease-in-out infinite;background:var(--paper-2);
 }
@@ -197,12 +207,23 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .prose h2{font-size:1.35rem;margin:var(--s16) 0 var(--s5);color:var(--ink);letter-spacing:-0.02em;text-align:left}
 .prose h2::before{content:"";display:block;width:2rem;height:1px;background:var(--rule);margin-bottom:var(--s4)}
 .prose .petition{
-  margin:var(--s6) 0 var(--s8);padding:var(--s6);
-  border-left:3px solid var(--accent);border-radius:0 12px 12px 0;
-  background:var(--paper-2);font-family:var(--fm);font-size:.88rem;line-height:1.55;color:var(--muted);
+  margin:var(--s6) 0 var(--s8);padding:0;
+  border:var(--panel-border);border-radius:var(--panel-r);
+  background:#0b0f0c;box-shadow:var(--panel-shadow);
+  font-family:var(--fm);font-size:.85rem;line-height:1.55;color:rgba(245,250,246,.72);
+  overflow:hidden;
 }
-.prose .petition p{margin:0 0 var(--s3);color:var(--muted);text-align:left}
+.prose .petition__bar{
+  display:flex;align-items:center;gap:.45rem;
+  padding:.7rem 1rem;border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.03);color:var(--neutral);
+  font-size:.72rem;letter-spacing:.04em;
+}
+.prose .petition__bar span{opacity:.85}
+.prose .petition__body{padding:var(--s5) var(--s6) var(--s6)}
+.prose .petition p{margin:0 0 .55rem;color:rgba(245,250,246,.72);text-align:left}
 .prose .petition p:last-child{margin-bottom:0}
+.prose .petition p::before{content:"> ";color:var(--accent);font-weight:500}
 .prose .nos{list-style:none;padding:0;margin:var(--s4) 0 var(--s6);border-top:1px solid var(--rule)}
 .prose .nos li{
   padding:var(--s2) 0;border-bottom:1px solid var(--rule);
@@ -217,19 +238,20 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   margin:var(--s8) 0 var(--s3);text-align:left;
 }
 .prose .flow-map{
-  overflow:hidden;border-radius:16px;line-height:0;
-  border:1px solid oklch(50% 0.02 250 / .35);background:#0c0f14;
-  box-shadow:0 0 0 1px oklch(60% 0.22 155/.08),0 18px 48px #0004;
+  overflow:hidden;border-radius:var(--panel-r);line-height:0;
+  border:var(--panel-border);background:#0b0f0c;
+  box-shadow:var(--panel-shadow);
   margin:0 0 var(--s4);width:100%;
 }
 .prose .flow-map iframe{
   display:block;width:100%;height:auto;aspect-ratio:1600 / 720;min-height:320px;
-  border:0;background:#0c0f14;
+  border:0;background:#0b0f0c;
 }
 .prose .allin-cta{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   gap:var(--s4) var(--s8);padding:var(--s6) var(--s8);margin:var(--s4) 0 var(--s12);
-  border-radius:16px;border:1px solid var(--rule);background:var(--paper-2);text-align:left;width:100%;
+  border-radius:var(--panel-r);border:var(--panel-border);background:rgba(255,255,255,.03);
+  box-shadow:var(--panel-shadow);text-align:left;width:100%;
 }
 .prose .allin-cta .cta-copy{flex:1 1 18rem;min-width:0}
 .prose .allin-cta .eyebrow{
@@ -240,14 +262,14 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .prose .allin-cta .cta-btn{
   flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
   font-family:var(--fd);font-weight:700;font-size:.95rem;letter-spacing:-0.01em;
-  color:var(--paper);background:var(--accent);text-decoration:none;
-  padding:.7rem 1.15rem;border-radius:999px;
-  box-shadow:0 0 0 1px oklch(60% 0.22 155/.2),0 0 22px var(--glow);
+  color:#041006;background:var(--accent);text-decoration:none;
+  padding:.75rem 1.2rem;border-radius:999px;
+  box-shadow:0 12px 40px rgba(0,255,0,.16);
   transition:transform .2s var(--eo),box-shadow .2s var(--eo);
 }
 .prose .allin-cta .cta-btn:hover{
-  color:var(--paper);transform:translateY(-1px);
-  box-shadow:0 0 0 1px oklch(60% 0.22 155/.35),0 0 28px var(--glow);
+  color:#041006;transform:translateY(-1px);
+  box-shadow:0 16px 48px rgba(0,255,0,.24);
 }
 .prose .close{margin-top:var(--s12);padding-top:var(--s8);border-top:1px solid var(--rule);color:var(--muted)}
 .prose .close a{font-family:var(--fd);font-weight:600;font-size:1.05rem;text-decoration:none;color:var(--ink)}
@@ -288,25 +310,27 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
     <div class="hero-bg__orb hero-bg__orb--3"></div>
   </div>
 
-  <nav class="topbar enter-nav" aria-label="Main">
-    <a class="topbar__brand" href="/en/">
-      <img class="topbar__mark" src="/maestro/maestro.png" width="32" height="32" alt="" decoding="async">
-      <span>Maestro</span>
-    </a>
-    <div class="topbar__links">
-      <a class="topbar__link" href="#flow">Flow</a>
-      <a class="topbar__link" href="#day-to-day">Day to day</a>
-      <a class="topbar__link" href="#request">Request</a>
-    </div>
-    <div class="topbar__actions">
-      <nav class="langs" aria-label="Language">
-        <a href="/maestro/" hreflang="es" lang="es">ES</a>
-        <span class="sep" aria-hidden="true">/</span>
-        <a href="/en/maestro/" hreflang="en" lang="en" aria-current="page">EN</a>
-      </nav>
-      <a class="topbar__cta" href="/en/#contact">Contact</a>
-    </div>
-  </nav>
+  <div class="topbar-shell enter-nav">
+    <nav class="topbar" aria-label="Main">
+      <a class="topbar__brand" href="/en/">
+        <img class="topbar__mark" src="/maestro/maestro.png" width="32" height="32" alt="" decoding="async">
+        <span>Maestro</span>
+      </a>
+      <div class="topbar__links">
+        <a class="topbar__link" href="#flow">Flow</a>
+        <a class="topbar__link" href="#day-to-day">Day to day</a>
+        <a class="topbar__link" href="#request">Request</a>
+      </div>
+      <div class="topbar__actions">
+        <nav class="langs" aria-label="Language">
+          <a href="/maestro/" hreflang="es" lang="es">ES</a>
+          <span class="sep" aria-hidden="true">/</span>
+          <a href="/en/maestro/" hreflang="en" lang="en" aria-current="page">EN</a>
+        </nav>
+        <a class="topbar__cta" href="/en/#contact">Contact</a>
+      </div>
+    </nav>
+  </div>
 
   <header class="hero">
     <div class="hero__grid">
@@ -347,7 +371,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
         <p class="eyebrow">Full map</p>
         <p class="hint">The same view I use in ops: fleet, schedules, skills, and the detail of each piece.</p>
       </div>
-      <a class="cta-btn" href="/maestro/map/#allin" target="_blank" rel="noopener noreferrer">Open All-in →</a>
+      <a class="cta-btn" href="/maestro/map/#allin" target="_blank" rel="noopener noreferrer">Open All-in</a>
     </div>
 
     <h2 id="day-to-day" class="reveal" style="--reveal-delay:0ms">Day to day</h2>
@@ -359,22 +383,25 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
     <p class="reveal" style="--reveal-delay:180ms">Conceptually, Maestro works like an empty walnut. The shell is always the same: a general logic and memory that define how to communicate, where to look things up, how to use tools, how to manage a session, and how to take a task from start to finish. The inside, by contrast, is filled dynamically each session. Only the memory, knowledge, and tools of the project or service it needs to work with get injected.</p>
     <p class="reveal" style="--reveal-delay:200ms">I do not need ten bots with ten names, ten personalities, and ten different configs. I need one that knows how to acquire the right context at the right time.</p>
     <p class="punch reveal" style="--reveal-delay:220ms">I do not specialize agents. I specialize their context.</p>
-    <p class="reveal" style="--reveal-delay:240ms">Maestro’s thesis is clear: nothing here is new. These are pieces that already exist, well joined. Segmented memory, specialized skills, and reusable tools.</p>
+    <p class="reveal" style="--reveal-delay:240ms">Maestro's thesis is clear: nothing here is new. These are pieces that already exist, well joined. Segmented memory, specialized skills, and reusable tools.</p>
 
     <h2 id="request" class="reveal" style="--reveal-delay:0ms">A normal request</h2>
     <p class="reveal" style="--reveal-delay:40ms">A normal request to Maestro might look like this:</p>
     <div class="petition reveal" style="--reveal-delay:80ms">
-      <p>Schedule the following tasks for tonight.</p>
-      <p>Delegate to sub-agents.</p>
-      <p>Update project H: fix the attached bug list and implement the new features.</p>
-      <p>Do the simple changes yourself.</p>
-      <p>Review the sub-agents’ work every 15 minutes.</p>
-      <p>Test the final result in the browser and take screenshots.</p>
-      <p>Deploy the update to staging | production | Steam ...</p>
-      <p>Write a professional Typst report on everything done.</p>
-      <p>Prepare a draft to inform users.</p>
-      <p>Email me the report, screenshots, and draft.</p>
-      <p>Document everything in Redmine | Jira | Trello ...</p>
+      <div class="petition__bar" aria-hidden="true"><span>luipy@maestro</span><span>~</span><span>request</span></div>
+      <div class="petition__body">
+        <p>Schedule the following tasks for tonight.</p>
+        <p>Delegate to sub-agents.</p>
+        <p>Update project H: fix the attached bug list and implement the new features.</p>
+        <p>Do the simple changes yourself.</p>
+        <p>Review the sub-agents' work every 15 minutes.</p>
+        <p>Test the final result in the browser and take screenshots.</p>
+        <p>Deploy the update to staging | production | Steam ...</p>
+        <p>Write a professional Typst report on everything done.</p>
+        <p>Prepare a draft to inform users.</p>
+        <p>Email me the report, screenshots, and draft.</p>
+        <p>Document everything in Redmine | Jira | Trello ...</p>
+      </div>
     </div>
     <p class="reveal" style="--reveal-delay:40ms">All in natural language.</p>
     <ul class="nos reveal" style="--reveal-delay:80ms">
@@ -395,7 +422,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   </article>
 
   <footer class="foot">
-    <span>© 2026 Luipy · Maestro</span>
+    <span>(c) 2026 Luipy - Maestro</span>
     <span class="visit-count" title="ldeluipy.es">
       <span data-visit-count>-</span>
       <span>visits</span>
