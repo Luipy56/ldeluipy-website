@@ -231,15 +231,14 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 }
 @media(max-width:560px){.prose .nos{grid-template-columns:1fr}}
 .prose .nos li{
-  display:flex;align-items:flex-start;gap:.65rem;
-  margin:0;padding:.9rem 1rem;
+  margin:0;padding:.9rem 1.05rem;
   border:var(--panel-border);border-radius:14px;
   background:rgba(255,255,255,.03);
-  font-family:var(--fb);font-size:.95rem;line-height:1.4;color:var(--ink);letter-spacing:0;
+  font-family:var(--fb);font-size:.95rem;line-height:1.4;color:var(--muted);letter-spacing:0;
 }
-.prose .nos li::before{
-  content:"-";flex:0 0 auto;color:var(--accent);font-family:var(--fm);font-weight:500;line-height:1.35;
-}
+.prose .nos li strong,
+.prose .nos li b{color:var(--accent);font-weight:600}
+
 .prose .punch{
   font-family:var(--fd);font-weight:700;font-size:1.12rem;line-height:1.35;
   letter-spacing:-0.02em;color:var(--ink);margin:var(--s8) 0 var(--s6);text-align:left;text-justify:auto;
@@ -416,12 +415,12 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
     </div>
     <p class="reveal" style="--reveal-delay:40ms">All in natural language.</p>
     <ul class="nos reveal" style="--reveal-delay:80ms">
-      <li>No logging into the server.</li>
-      <li>No weird APIs.</li>
-      <li>No dedicated UIs.</li>
-      <li>No dependence on frontier models.</li>
-      <li>No repeating context.</li>
-      <li>No grinding out prompts.</li>
+      <li><b>No</b> logging into the server.</li>
+      <li><b>No</b> weird APIs.</li>
+      <li><b>No</b> dedicated UIs.</li>
+      <li><b>No</b> dependence on frontier models.</li>
+      <li><b>No</b> repeating context.</li>
+      <li><b>No</b> grinding out prompts.</li>
     </ul>
     <p class="reveal" style="--reveal-delay:100ms">It already knows where everything lives, which tools to use, and how to behave.</p>
     <p class="reveal" style="--reveal-delay:130ms">And if a script can solve it, it does not even need an LLM.</p>
