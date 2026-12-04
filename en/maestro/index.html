@@ -129,17 +129,6 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 @media(min-width:960px){
   .hero__grid{grid-template-columns:1.05fr .95fr;gap:var(--s8)}
 }
-.badge{
-  display:inline-flex;align-items:center;gap:.55rem;
-  margin:0 0 var(--s5);padding:.375rem .875rem .375rem .625rem;
-  border-radius:999px;border:1px solid var(--border);background:var(--surface);
-  font-size:.8125rem;color:var(--muted);
-}
-.badge__dot{
-  width:8px;height:8px;border-radius:50%;
-  background:linear-gradient(135deg,#7dff7d,#0f0);
-  box-shadow:0 0 12px rgba(0,255,0,.75);
-}
 .hero__title{
   margin:0 0 var(--s5);font-size:clamp(2.5rem,6vw,4.1rem);font-weight:700;
   line-height:1.02;letter-spacing:-0.04em;color:var(--ink);max-width:14ch;
@@ -322,18 +311,14 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   <header class="hero">
     <div class="hero__grid">
       <div class="hero__copy">
-        <p class="badge enter-item" style="--enter:1">
-          <span class="badge__dot" aria-hidden="true"></span>
-          Case · production
-        </p>
-        <h1 class="hero__title enter-item" style="--enter:2">Maestro. Orchestrate <span class="g">without reinventing</span>.</h1>
-        <p class="hero__lede enter-item" style="--enter:3">I do not need an architecture with a thousand names. I do not need a heavy stack, a dedicated UI, vector databases, complex orchestration frameworks, or the most powerful AI model on the market.</p>
-        <div class="hero__actions enter-item" style="--enter:4">
+        <h1 class="hero__title enter-item" style="--enter:1">Maestro. Orchestrate <span class="g">without reinventing</span>.</h1>
+        <p class="hero__lede enter-item" style="--enter:2">I do not need an architecture with a thousand names. I do not need a heavy stack, a dedicated UI, vector databases, complex orchestration frameworks, or the most powerful AI model on the market.</p>
+        <div class="hero__actions enter-item" style="--enter:3">
           <a class="btn btn--primary" href="#flow">See basic flow</a>
           <a class="btn btn--ghost" href="/maestro/map/#allin" target="_blank" rel="noopener noreferrer">Open All-in</a>
         </div>
       </div>
-      <div class="hero__visual enter-item" style="--enter:5">
+      <div class="hero__visual enter-item" style="--enter:4">
         <figure class="hero__photo">
           <img class="hero__photo-img" src="/maestro/maestro.png" width="640" height="640" alt="Maestro: dark robot with headphones and golden eyes" decoding="async" fetchpriority="high">
         </figure>
