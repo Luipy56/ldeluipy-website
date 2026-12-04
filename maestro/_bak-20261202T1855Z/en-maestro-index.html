@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maestro · Discord orchestrator · Luipy</title>
+<meta name="description" content="Maestro: Discord orchestrator. One message → focused session on the right host, with catalog, context, and lasting threads.">
+<link rel="canonical" href="https://ldeluipy.es/en/maestro/">
+<link rel="alternate" hreflang="es" href="https://ldeluipy.es/maestro/">
+<link rel="alternate" hreflang="en" href="https://ldeluipy.es/en/maestro/">
+<link rel="alternate" hreflang="x-default" href="https://ldeluipy.es/maestro/">
+<meta name="theme-color" content="#0a1410">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ldeluipy.es/en/maestro/">
+<meta property="og:title" content="Maestro · Discord orchestrator · Luipy">
+<meta property="og:description" content="Discord orchestrator: one message, focused session, catalog, lasting threads.">
+<meta property="og:image" content="https://ldeluipy.es/maestro/maestro.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Maestro · Discord orchestrator · Luipy">
+<meta name="twitter:description" content="Discord orchestrator: one message, focused session, catalog, lasting threads.">
+<meta name="twitter:image" content="https://ldeluipy.es/maestro/maestro.png">
+<link rel="icon" href="/maestro/maestro.png" type="image/png">
+<link rel="apple-touch-icon" href="/maestro/maestro.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Hallmark · macrostructure: Long Document · genre: atmospheric · theme: dark aurora (site tokens)
+ * nav: N9 edge-min · footer: Ft2 inline · enrichment: none
+ * pre-emit critique: P5 H4 E4 S5 R5 V4
+ * display: Sora · body: IBM Plex Sans · mono: JetBrains Mono · accent #0f0 */
+@font-face{font-family:"Sora";font-style:normal;font-weight:600 700;font-display:optional;
+  src:url("/fonts/sora-latin.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400 500;font-display:optional;
+  src:url("/fonts/ibm-plex-sans-latin.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 500;font-display:optional;
+  src:url("/fonts/jetbrains-mono-latin.woff2") format("woff2")}
+:root{
+  --paper:oklch(14% 0.02 160);--paper-2:oklch(18% 0.024 160);--paper-3:oklch(23% 0.03 160);
+  --rule:oklch(30% 0.03 160);--ink:oklch(96% 0.02 155);--muted:oklch(78% 0.035 155);--neutral:oklch(62% 0.03 155);
+  --accent:#0f0;--accent2:oklch(82% 0.2 155);--glow:oklch(86% 0.28 150/.35);--focus:#0f0;
+  --fd:"Sora",system-ui,sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fm:"JetBrains Mono",monospace;
+  --s2:.5rem;--s3:.75rem;--s4:1rem;--s6:1.5rem;--s8:2rem;--s10:2.5rem;--s12:3rem;--s16:4rem;--s20:5rem;--s24:6rem;
+  --measure:65ch;
+  --eo:cubic-bezier(0.16,1,0.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--fb);font-size:1.05rem;line-height:1.7;-webkit-font-smoothing:antialiased;position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(40% 35% at 88% 0%, oklch(60% 0.22 155/.14), transparent 70%),
+    radial-gradient(35% 40% at 0% 100%, oklch(55% 0.2 175/.1), transparent 70%)}
+.page{position:relative;z-index:1}
+a{color:var(--accent2);text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+::selection{background:var(--accent);color:var(--paper)}
+h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:-0.03em;line-height:1.12;overflow-wrap:anywhere;min-width:0}
+
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:var(--s6) max(4vw,var(--s6)) var(--s4);max-width:calc(var(--measure) + 8vw);margin-inline:auto;gap:var(--s4);flex-wrap:wrap}
+.top a{font-family:var(--fm);font-size:.82rem;text-decoration:none;color:var(--neutral);letter-spacing:.04em}
+.top a:hover{color:var(--accent)}
+.top .mark{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
+.top .end{display:inline-flex;align-items:center;gap:var(--s4);margin-left:auto}
+.langs{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--fm);font-size:.78rem;letter-spacing:.08em}
+.langs a{color:var(--neutral);text-decoration:none}
+.langs a[aria-current="page"]{color:var(--accent)}
+.langs a:hover{color:var(--accent)}
+.langs .sep{color:var(--rule);user-select:none}
+
+.prose{width:min(var(--measure),92vw);margin:0 auto var(--s24)}
+.prose .meta{font-family:var(--fm);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-bottom:var(--s6);text-align:left}
+.prose .title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s6);margin-bottom:var(--s8)}
+.prose .title-row h1{flex:1 1 auto;min-width:0;margin-bottom:0}
+.prose .portrait{flex:0 0 auto;display:block;width:min(7.5rem,28vw);height:auto;aspect-ratio:1;margin:0;border-radius:1rem;border:1px solid var(--rule);box-shadow:0 0 0 1px oklch(60% 0.22 155/.25),0 0 36px var(--glow);object-fit:cover;background:var(--paper-2)}
+.prose h1{font-size:clamp(2.2rem,5.5vw,3.6rem);max-width:18ch;margin-bottom:var(--s8);overflow-wrap:normal;word-break:normal;text-align:left}
+.prose h1 .g{color:var(--accent);text-shadow:0 0 28px var(--glow)}
+@media(max-width:420px){
+  .prose .title-row{align-items:flex-start}
+  .prose .portrait{width:min(5.5rem,26vw)}
+}
+.prose .lede{font-size:1.22rem;color:var(--muted);margin-bottom:var(--s10);max-width:52ch;text-align:justify;text-justify:inter-word}
+.prose p{margin-bottom:var(--s6);color:var(--ink);text-align:justify;text-justify:inter-word}
+.prose p.dim{color:var(--muted)}
+.prose h2{font-size:1.15rem;margin:var(--s12) 0 var(--s4);color:var(--ink);letter-spacing:-0.02em;text-align:left}
+.prose h2::before{content:"";display:block;width:2rem;height:1px;background:var(--rule);margin-bottom:var(--s4)}
+.prose .toc{list-style:none;padding:0;margin:var(--s6) 0 var(--s8);border-top:1px solid var(--rule)}
+.prose .toc li{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:var(--s3) var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--rule);align-items:baseline}
+@media(max-width:560px){.prose .toc li{grid-template-columns:1fr;gap:var(--s1)}}
+.prose .toc .cap{font-family:var(--fm);font-size:.82rem;color:var(--accent2);letter-spacing:.02em}
+.prose .toc .note{font-size:.95rem;color:var(--muted);text-align:justify;text-justify:inter-word;margin:0}
+.prose .flow-map{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s6) auto var(--s3);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  line-height: 0;
+}
+.prose .flow-map iframe{
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1090 / 580;
+  border: 0;
+  background: var(--paper);
+  overflow: hidden;
+}
+.prose .flow-map.flow-map--laya iframe{
+  aspect-ratio: 1240 / 760;
+}
+.prose .flow-map.flow-map--basico{
+  line-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid oklch(50% 0.02 250 / .35);
+  background: #0c0f14;
+  box-shadow: 0 0 0 1px oklch(60% 0.22 155/.08), 0 18px 48px #0004;
+}
+.prose .flow-map.flow-map--basico iframe{
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 720;
+  min-height: 320px;
+  border: 0;
+  background: #0c0f14;
+}
+.prose .allin-cta{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s6) auto var(--s6);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s8) var(--s6);
+  border-radius: 14px;
+  border: 1px solid oklch(60% 0.22 155/.45);
+  background:
+    radial-gradient(80% 120% at 50% 0%, oklch(60% 0.22 155/.18), transparent 70%),
+    var(--paper-2);
+  box-shadow: 0 0 0 1px oklch(60% 0.22 155/.15), 0 0 48px var(--glow);
+  text-align: center;
+}
+.prose .allin-cta .eyebrow{
+  font-family: var(--fm);
+  font-size: .75rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin: 0;
+}
+.prose .allin-cta .cta-btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  font-family: var(--fd);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 2.8vw, 1.55rem);
+  letter-spacing: -0.02em;
+  color: var(--paper);
+  background: var(--accent);
+  text-decoration: none;
+  padding: .85rem 1.4rem;
+  border-radius: 999px;
+  box-shadow: 0 0 28px var(--glow);
+  transition: transform .2s var(--eo), box-shadow .2s var(--eo);
+}
+.prose .allin-cta .cta-btn:hover{
+  color: var(--paper);
+  transform: translateY(-2px);
+  box-shadow: 0 0 40px var(--glow);
+}
+.prose .allin-cta .hint{
+  margin: 0;
+  font-size: .95rem;
+  color: var(--muted);
+  max-width: 42ch;
+  text-align: center;
+}
+.prose .flow-caption{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s3) auto var(--s2);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  font-family: var(--fm);
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--neutral);
+  text-align: center;
+}
+.prose .flow-source{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s4) auto var(--s8);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  justify-content: center;
+  font-family: var(--fm);
+  font-size: .78rem;
+}
+.prose .flow-source a{
+  color: var(--neutral);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: .1em;
+}
+.prose .flow-source a:hover{color: var(--accent); border-color: var(--accent)}
+
+/* Page enter + scroll reveal (Helio-3 pattern) */
+@keyframes luipy-fade-in{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes luipy-fade-up{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:none}
+}
+.enter-nav{
+  opacity:0;
+  animation:luipy-fade-in .7s var(--eo) forwards;
+  animation-delay:.35s;
+  animation-fill-mode:both;
+}
+.enter-item{
+  opacity:0;
+  animation:luipy-fade-up .75s var(--eo) forwards;
+  animation-delay:calc(.45s + (var(--enter,1) - 1) * .12s);
+  animation-fill-mode:both;
+}
+.reveal{
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity .75s var(--eo),transform .75s var(--eo);
+  transition-delay:var(--reveal-delay,0ms);
+}
+.reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .enter-nav,.enter-item{
+    opacity:1!important;
+    transform:none!important;
+    animation:none!important;
+  }
+  .reveal{opacity:1!important;transform:none!important;transition:none!important}
+}
+.prose .close{margin-top:var(--s12);padding-top:var(--s8);border-top:1px solid var(--rule);color:var(--muted);text-align:left}
+.prose .close a{font-family:var(--fd);font-weight:600;font-size:1.05rem;text-decoration:none;color:var(--ink)}
+.prose .close a:hover{color:var(--accent)}
+
+.foot{border-top:1px solid var(--rule);padding:var(--s6) max(4vw,var(--s6));max-width:calc(var(--measure) + 8vw);margin-inline:auto;font-family:var(--fm);font-size:.78rem;color:var(--neutral);display:flex;flex-wrap:wrap;gap:var(--s4);justify-content:space-between;align-items:baseline}
+.foot a{color:var(--neutral);text-decoration:none}
+.foot a:hover{color:var(--accent)}
+.visit-count{display:inline-flex;align-items:baseline;gap:.35rem;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.visit-count [data-visit-count]{color:var(--accent);font-weight:500}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top enter-nav">
+    <a class="mark" href="/en/">luipy</a>
+    <div class="end">
+      <nav class="langs" aria-label="Language">
+        <a href="/maestro/" hreflang="es" lang="es">ES</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a href="/en/maestro/" hreflang="en" lang="en" aria-current="page">EN</a>
+      </nav>
+      <a href="/en/#contact">Contact</a>
+    </div>
+  </header>
+
+  <article class="prose">
+    <p class="meta enter-item" style="--enter:1">Case · production</p>
+    <div class="title-row">
+      <h1 class="enter-item" style="--enter:2">Maestro, orchestrator on <span class="g">Discord</span>.</h1>
+      <img class="portrait enter-item" style="--enter:3" src="/maestro/maestro.png" width="640" height="640" alt="Maestro: dark robot with headphones and golden eyes" decoding="async" fetchpriority="high">
+    </div>
+    <p class="lede enter-item" style="--enter:4">One Discord message → focused session on the right host. Catalog, context, and thread memory — no reopening SSH or re-explaining the repo.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">In short</h2>
+    <p class="reveal" style="--reveal-delay:60ms">Before: terminal, host, prompt from scratch, context gone when you close. Now: talk in Discord (NL, or a slash when you need it). Maestro reads the catalog (~10 hosts, ~40 projects), injects context, starts the agent on lu-zero, and reaches the right place over SSH. The thread stays bound to the session — come back days later and it continues.</p>
+    <p class="reveal" style="--reveal-delay:100ms">When you close the thread it leaves a summary (and a Redmine note if needed). One case can cross hosts and tools; a loose agent only sees the folder you started it in. What is not in the catalog does not exist for it.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">How it flows</h2>
+    <p class="reveal" style="--reveal-delay:60ms">Laya decides; the catalog injects; the agent runs; Discord publishes. Click a node for detail.</p>
+    <p class="flow-caption reveal" style="--reveal-delay:100ms">Basic flow</p>
+    <div class="flow-map flow-map--basico reveal" style="--reveal-delay:120ms">
+      <iframe
+        src="/maestro/basico.html"
+        title="Maestro Basic diagram: clickable nodes"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </div>
+    <div class="allin-cta reveal" style="--reveal-delay:160ms">
+      <p class="eyebrow">Full map</p>
+      <a class="cta-btn" href="/maestro/map/#allin" target="_blank" rel="noopener noreferrer">Open All-in →</a>
+      <p class="hint">Fleet, Google Luipy, schedules, skills, and the other views. Same piece we use in ops.</p>
+    </div>
+    <p class="flow-source reveal" style="--reveal-delay:220ms">
+      <a href="/maestro/basico.html" target="_blank" rel="noopener noreferrer">Basic</a>
+      <a href="/maestro/map/#allin" target="_blank" rel="noopener noreferrer">All-in</a>
+      <a href="/maestro/map/#basico" target="_blank" rel="noopener noreferrer">Basic + panel</a>
+    </p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">What you get</h2>
+    <ul class="toc reveal" style="--reveal-delay:80ms">
+      <li><span class="cap">Lasting threads</span><p class="note">Discord ↔ model session. Logs, screenshots, follow-ups without a restart.</p></li>
+      <li><span class="cap">Catalog + fleet</span><p class="note">Projects, hosts, and roles on disk. SSH from lu-zero to the right place.</p></li>
+      <li><span class="cap">Files</span><p class="note">Attachments in the message; OpenCloud hangar when Discord is not enough.</p></li>
+      <li><span class="cap">Trail</span><p class="note">Summary on close; Redmine notes; daemon schedules when needed.</p></li>
+    </ul>
+
+    <p class="close reveal" style="--reveal-delay:100ms">
+      <a href="/en/#work">Back to real cases</a>
+    </p>
+  </article>
+
+  <footer class="foot">
+    <span>© 2026 Luipy · Maestro</span>
+    <span class="visit-count" title="ldeluipy.es">
+      <span data-visit-count>—</span>
+      <span>visits</span>
+    </span>
+    <a href="/en/">ldeluipy.es</a>
+  </footer>
+
+</div>
+<script>
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var nodes = document.querySelectorAll(".reveal");
+  if (!nodes.length) return;
+  if (reduce || !("IntersectionObserver" in window)) {
+    nodes.forEach(function (el) { el.classList.add("in"); });
+    return;
+  }
+  /* After the nav is on screen (0.35s + ~0.5s of fade); overlaps the last hero item. */
+  var afterNav = 900;
+  function observe() {
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+    );
+    nodes.forEach(function (el) { io.observe(el); });
+  }
+  setTimeout(observe, afterNav);
+})();
+</script>
+<script src="/hits.js?v=20260930a" defer></script>
+</body>
+</html>

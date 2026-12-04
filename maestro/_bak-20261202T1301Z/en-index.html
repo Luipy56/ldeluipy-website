@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maestro · Discord orchestrator · Luipy</title>
+<meta name="description" content="Maestro: Discord ultra-orchestrator that turns an order into a focused session, with a project catalog, case context, and persistent threads.">
+<link rel="canonical" href="https://ldeluipy.es/en/maestro/">
+<link rel="alternate" hreflang="es" href="https://ldeluipy.es/maestro/">
+<link rel="alternate" hreflang="en" href="https://ldeluipy.es/en/maestro/">
+<link rel="alternate" hreflang="x-default" href="https://ldeluipy.es/maestro/">
+<meta name="theme-color" content="#0a1410">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ldeluipy.es/en/maestro/">
+<meta property="og:title" content="Maestro · Discord orchestrator · Luipy">
+<meta property="og:description" content="Discord ultra-orchestrator: focused session, project catalog, and persistent threads.">
+<meta property="og:image" content="https://ldeluipy.es/maestro/maestro.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Maestro · Discord orchestrator · Luipy">
+<meta name="twitter:description" content="Discord ultra-orchestrator: focused session, project catalog, and persistent threads.">
+<meta name="twitter:image" content="https://ldeluipy.es/maestro/maestro.png">
+<link rel="icon" href="/maestro/maestro.png" type="image/png">
+<link rel="apple-touch-icon" href="/maestro/maestro.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Hallmark · macrostructure: Long Document · genre: atmospheric · theme: dark aurora (site tokens)
+ * nav: N9 edge-min · footer: Ft2 inline · enrichment: none
+ * pre-emit critique: P5 H4 E4 S5 R5 V4
+ * display: Sora · body: IBM Plex Sans · mono: JetBrains Mono · accent #0f0 */
+@font-face{font-family:"Sora";font-style:normal;font-weight:600 700;font-display:optional;
+  src:url("/fonts/sora-latin.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400 500;font-display:optional;
+  src:url("/fonts/ibm-plex-sans-latin.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 500;font-display:optional;
+  src:url("/fonts/jetbrains-mono-latin.woff2") format("woff2")}
+:root{
+  --paper:oklch(14% 0.02 160);--paper-2:oklch(18% 0.024 160);--paper-3:oklch(23% 0.03 160);
+  --rule:oklch(30% 0.03 160);--ink:oklch(96% 0.02 155);--muted:oklch(78% 0.035 155);--neutral:oklch(62% 0.03 155);
+  --accent:#0f0;--accent2:oklch(82% 0.2 155);--glow:oklch(86% 0.28 150/.35);--focus:#0f0;
+  --fd:"Sora",system-ui,sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fm:"JetBrains Mono",monospace;
+  --s2:.5rem;--s3:.75rem;--s4:1rem;--s6:1.5rem;--s8:2rem;--s10:2.5rem;--s12:3rem;--s16:4rem;--s20:5rem;--s24:6rem;
+  --measure:65ch;
+  --eo:cubic-bezier(0.16,1,0.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--fb);font-size:1.05rem;line-height:1.7;-webkit-font-smoothing:antialiased;position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(40% 35% at 88% 0%, oklch(60% 0.22 155/.14), transparent 70%),
+    radial-gradient(35% 40% at 0% 100%, oklch(55% 0.2 175/.1), transparent 70%)}
+.page{position:relative;z-index:1}
+a{color:var(--accent2);text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+::selection{background:var(--accent);color:var(--paper)}
+h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:-0.03em;line-height:1.12;overflow-wrap:anywhere;min-width:0}
+
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:var(--s6) max(4vw,var(--s6)) var(--s4);max-width:calc(var(--measure) + 8vw);margin-inline:auto;gap:var(--s4);flex-wrap:wrap}
+.top a{font-family:var(--fm);font-size:.82rem;text-decoration:none;color:var(--neutral);letter-spacing:.04em}
+.top a:hover{color:var(--accent)}
+.top .mark{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
+.top .end{display:inline-flex;align-items:center;gap:var(--s4);margin-left:auto}
+.langs{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--fm);font-size:.78rem;letter-spacing:.08em}
+.langs a{color:var(--neutral);text-decoration:none}
+.langs a[aria-current="page"]{color:var(--accent)}
+.langs a:hover{color:var(--accent)}
+.langs .sep{color:var(--rule);user-select:none}
+
+.prose{width:min(var(--measure),92vw);margin:0 auto var(--s24)}
+.prose .meta{font-family:var(--fm);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-bottom:var(--s6);text-align:left}
+.prose .title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s6);margin-bottom:var(--s8)}
+.prose .title-row h1{flex:1 1 auto;min-width:0;margin-bottom:0}
+.prose .portrait{flex:0 0 auto;display:block;width:min(7.5rem,28vw);height:auto;aspect-ratio:1;margin:0;border-radius:1rem;border:1px solid var(--rule);box-shadow:0 0 0 1px oklch(60% 0.22 155/.25),0 0 36px var(--glow);object-fit:cover;background:var(--paper-2)}
+.prose h1{font-size:clamp(2.2rem,5.5vw,3.6rem);max-width:18ch;margin-bottom:var(--s8);overflow-wrap:normal;word-break:normal;text-align:left}
+.prose h1 .g{color:var(--accent);text-shadow:0 0 28px var(--glow)}
+@media(max-width:420px){
+  .prose .title-row{align-items:flex-start}
+  .prose .portrait{width:min(5.5rem,26vw)}
+}
+.prose .lede{font-size:1.22rem;color:var(--muted);margin-bottom:var(--s10);max-width:52ch;text-align:justify;text-justify:inter-word}
+.prose p{margin-bottom:var(--s6);color:var(--ink);text-align:justify;text-justify:inter-word}
+.prose p.dim{color:var(--muted)}
+.prose h2{font-size:1.15rem;margin:var(--s12) 0 var(--s4);color:var(--ink);letter-spacing:-0.02em;text-align:left}
+.prose h2::before{content:"";display:block;width:2rem;height:1px;background:var(--rule);margin-bottom:var(--s4)}
+.prose .toc{list-style:none;padding:0;margin:var(--s6) 0 var(--s8);border-top:1px solid var(--rule)}
+.prose .toc li{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:var(--s3) var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--rule);align-items:baseline}
+@media(max-width:560px){.prose .toc li{grid-template-columns:1fr;gap:var(--s1)}}
+.prose .toc .cap{font-family:var(--fm);font-size:.82rem;color:var(--accent2);letter-spacing:.02em}
+.prose .toc .note{font-size:.95rem;color:var(--muted);text-align:justify;text-justify:inter-word;margin:0}
+.prose .flow-map{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s6) auto var(--s3);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  line-height: 0;
+}
+.prose .flow-map iframe{
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1090 / 580;
+  border: 0;
+  background: var(--paper);
+  overflow: hidden;
+}
+.prose .flow-map.flow-map--laya iframe{
+  aspect-ratio: 1240 / 760;
+}
+.prose .flow-caption{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s3) auto var(--s2);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  font-family: var(--fm);
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--neutral);
+  text-align: center;
+}
+.prose .flow-source{
+  --flow-w: min(1100px, 96vw);
+  width: var(--flow-w);
+  max-width: none;
+  margin: var(--s4) auto var(--s8);
+  margin-inline: calc((100% - var(--flow-w)) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  justify-content: center;
+  font-family: var(--fm);
+  font-size: .78rem;
+}
+.prose .flow-source a{
+  color: var(--neutral);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: .1em;
+}
+.prose .flow-source a:hover{color: var(--accent); border-color: var(--accent)}
+
+/* Page enter + scroll reveal (Helio-3 pattern) */
+@keyframes luipy-fade-in{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes luipy-fade-up{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:none}
+}
+.enter-nav{
+  opacity:0;
+  animation:luipy-fade-in .7s var(--eo) forwards;
+  animation-delay:.35s;
+  animation-fill-mode:both;
+}
+.enter-item{
+  opacity:0;
+  animation:luipy-fade-up .75s var(--eo) forwards;
+  animation-delay:calc(.45s + (var(--enter,1) - 1) * .12s);
+  animation-fill-mode:both;
+}
+.reveal{
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity .75s var(--eo),transform .75s var(--eo);
+  transition-delay:var(--reveal-delay,0ms);
+}
+.reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .enter-nav,.enter-item{
+    opacity:1!important;
+    transform:none!important;
+    animation:none!important;
+  }
+  .reveal{opacity:1!important;transform:none!important;transition:none!important}
+}
+.prose .close{margin-top:var(--s12);padding-top:var(--s8);border-top:1px solid var(--rule);color:var(--muted);text-align:left}
+.prose .close a{font-family:var(--fd);font-weight:600;font-size:1.05rem;text-decoration:none;color:var(--ink)}
+.prose .close a:hover{color:var(--accent)}
+
+.foot{border-top:1px solid var(--rule);padding:var(--s6) max(4vw,var(--s6));max-width:calc(var(--measure) + 8vw);margin-inline:auto;font-family:var(--fm);font-size:.78rem;color:var(--neutral);display:flex;flex-wrap:wrap;gap:var(--s4);justify-content:space-between;align-items:baseline}
+.foot a{color:var(--neutral);text-decoration:none}
+.foot a:hover{color:var(--accent)}
+.visit-count{display:inline-flex;align-items:baseline;gap:.35rem;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.visit-count [data-visit-count]{color:var(--accent);font-weight:500}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top enter-nav">
+    <a class="mark" href="/en/">luipy</a>
+    <div class="end">
+      <nav class="langs" aria-label="Language">
+        <a href="/maestro/" hreflang="es" lang="es">ES</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a href="/en/maestro/" hreflang="en" lang="en" aria-current="page">EN</a>
+      </nav>
+      <a href="/en/#contact">Contact</a>
+    </div>
+  </header>
+
+  <article class="prose">
+    <p class="meta enter-item" style="--enter:1">Case · production</p>
+    <div class="title-row">
+      <h1 class="enter-item" style="--enter:2">Maestro, orchestrator on <span class="g">Discord</span>.</h1>
+      <img class="portrait enter-item" style="--enter:3" src="/maestro/maestro.png" width="640" height="640" alt="Maestro: dark robot with headphones and golden eyes" decoding="async" fetchpriority="high">
+    </div>
+    <p class="lede enter-item" style="--enter:4">Discord ultra-orchestrator: it takes an order and turns it into a focused session, with a project catalog, case context, and strict safety rules. Persistent chat threads stay bound to that session.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">Why it exists</h2>
+    <p class="reveal" style="--reveal-delay:80ms">Maestro was built to stop jumping between servers and projects. Before, every fix started the same way: open a terminal, SSH into the right host, find the project, rebuild from memory where things left off, spin up an ephemeral agent, and write from scratch the prompt, the stack, and the quirks of that repo. When the job ended, that context was gone.</p>
+
+    <p class="reveal" style="--reveal-delay:140ms">Now the whole flow lives in Discord. You do not have to remember where the project sits or which instructions to hand the agent: Maestro already knows.</p>
+
+    <p class="reveal" style="--reveal-delay:200ms">I talk to Maestro from Discord, with structured commands or natural language. It looks up its project catalog, loads the project context, and opens a session scoped to that work. It connects to the server where the project lives, and the agent runs in the right tree. The Discord thread and the agent stay linked. That way I can continue the same session without Maestro forgetting anything.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">Threads that last</h2>
+    <p class="reveal" style="--reveal-delay:60ms">Each case opens a Discord thread bound to its session. While the thread is open, the agent stays on the same job: it knows the project, what was already tried, and what was left half-done. You can leave it on Monday, come back on Thursday, paste a log or a screenshot, and pick up without re-explaining the environment or spinning up another agent from scratch.</p>
+
+    <p class="reveal" style="--reveal-delay:100ms">When the case is done, you close the thread. Maestro leaves a summary of what happened: changes, decisions, and reasons. If the case calls for it, also a note in the tracker. Chat stops being the workplace; what matters is written elsewhere.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">The servers</h2>
+    <p class="reveal" style="--reveal-delay:60ms">There are about ten servers and roughly forty projects registered in the catalog. Some serve sites and APIs, others run day-to-day internal tools, and the rest share mail, storage, and models that run locally with Ollama. What is not in the catalog does not exist for Maestro. It also reaches CMDIP/Cognos through the howtocmdip pack (lu-zero → amvara8 → VPN), without that path being a catalog SSH host. Beyond project work there are ops cases: review error journals on each server and fix what is in reach, or report a failure so Maestro can find it, patch it, and say what changed. <a href="/maestro/maestro-fleet.architecture.html" target="_blank" rel="noopener noreferrer">Catalog host map</a>.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">More than a folder</h2>
+    <p class="reveal" style="--reveal-delay:60ms">Maestro can be working on a project on one server, notice it needs a tool that lives on another, and use it without installing anything new, because the server map is already loaded. It knows what sits on each machine, how it is named, and how to call it. In one thread it crosses projects, hosts, and tools: reads a log here, runs something there, and returns a single answer. A loose agent only sees the folder where you started it.</p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">How it flows</h2>
+    <p class="reveal" style="--reveal-delay:60ms">Maestro is a Discord bot. It consults the catalog, opens a session with the AI model, and reaches servers over SSH. If the direct path fails or the case requires it, traffic goes through an SSH bridge with its own rules and context.</p>
+    <p class="flow-caption reveal" style="--reveal-delay:100ms">Today · simple flow</p>
+    <div class="flow-map reveal" style="--reveal-delay:120ms">
+      <iframe
+        class="diagram"
+        title="Interactive Maestro diagram (runtime): Luipy, Discord, Maestro, Catalog, cursor-agent, Fleet, chrome-mcp, Redmine, OpenCloud, and Archify."
+        src="/maestro/maestro-flow.architecture.html?theme=dark"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+        scrolling="no"
+      ></iframe>
+    </div>
+    <p class="flow-caption reveal" style="--reveal-delay:160ms">Today · Laya gates + peer debate (2nd cursor-agent session)</p>
+    <div class="flow-map flow-map--laya reveal" style="--reveal-delay:180ms">
+      <iframe
+        class="diagram"
+        title="Interactive Maestro diagram with Laya gates (Harm, Mode, Project, Reply) and peer debate: second ephemeral cursor-agent session (not a ChatGPT API), Fleet, Redmine, OpenCloud, and Projects."
+        src="/maestro/maestro-runtime-laya-chatgpt.architecture.html?theme=dark"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+        scrolling="no"
+      ></iframe>
+    </div>
+    <p class="flow-source reveal" style="--reveal-delay:220ms">
+      <a href="/maestro/maestro-runtime.architecture.html" target="_blank" rel="noopener noreferrer">Full map</a>
+      <a href="/maestro/maestro-runtime-laya-chatgpt.architecture.html" target="_blank" rel="noopener noreferrer">Laya + peer debate map</a>
+      <a href="/maestro/maestro-fleet.architecture.html" target="_blank" rel="noopener noreferrer">Catalog hosts (+ CMDIP)</a>
+    </p>
+
+    <h2 class="reveal" style="--reveal-delay:0ms">What it can do</h2>
+    <p class="reveal" style="--reveal-delay:60ms">Operational capabilities Maestro exposes from Discord.</p>
+    <ul class="toc reveal" style="--reveal-delay:100ms">
+      <li><span class="cap">NL / commands</span><p class="note">Accepts natural language and slash commands in the same channel or thread.</p></li>
+      <li><span class="cap">Persistent sessions</span><p class="note">Keeps Discord threads bound to a resumable AI-model session.</p></li>
+      <li><span class="cap">Attachment ingest</span><p class="note">Reads images, screenshots, logs, PDFs, and text files from the message.</p></li>
+      <li><span class="cap">File hangar</span><p class="note">Lists, downloads, and uploads files in a dedicated OpenCloud space over WebDAV, with human-input and Maestro-output folders, without depending on Discord TTL.</p></li>
+      <li><span class="cap">Remote tools</span><p class="note">Invokes services already deployed on catalog servers over SSH.</p></li>
+      <li><span class="cap">Visual output</span><p class="note">Generates or captures images and attaches them to the Discord reply.</p></li>
+      <li><span class="cap">Traceability</span><p class="note">Documents work in Redmine and can send mail with the existing infra.</p></li>
+      <li><span class="cap">Host ops</span><p class="note">Inspects journals, certificates, and service failures; fixes what is in scope.</p></li>
+    </ul>
+
+    <p class="dim reveal" style="--reveal-delay:60ms">On the landing map, Maestro is that loop: review what is live, apply, and document — operable from one message.</p>
+
+    <p class="close reveal" style="--reveal-delay:100ms">
+      <a href="/en/#work">Back to real cases</a>
+    </p>
+  </article>
+
+  <footer class="foot">
+    <span>© 2026 Luipy · Maestro</span>
+    <span class="visit-count" title="ldeluipy.es">
+      <span data-visit-count>—</span>
+      <span>visits</span>
+    </span>
+    <a href="/en/">ldeluipy.es</a>
+  </footer>
+
+</div>
+<script>
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var nodes = document.querySelectorAll(".reveal");
+  if (!nodes.length) return;
+  if (reduce || !("IntersectionObserver" in window)) {
+    nodes.forEach(function (el) { el.classList.add("in"); });
+    return;
+  }
+  /* After the nav is on screen (0.35s + ~0.5s of fade); overlaps the last hero item. */
+  var afterNav = 900;
+  function observe() {
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+    );
+    nodes.forEach(function (el) { io.observe(el); });
+  }
+  setTimeout(observe, afterNav);
+})();
+</script>
+<script src="/hits.js?v=20260930a" defer></script>
+</body>
+</html>
