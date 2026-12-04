@@ -201,7 +201,10 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
 .prose > .petition,
 .prose > .punch,
 .prose > .close,
-.prose > .flow-caption{max-width:var(--measure)}
+.prose > .flow-caption,
+.prose > .intro{max-width:var(--measure)}
+.prose .intro{max-width:34rem}
+.prose .intro p{margin-bottom:var(--s6);color:var(--ink);text-align:left;text-justify:auto;hyphens:manual}
 .prose p{margin-bottom:var(--s6);color:var(--ink);text-align:justify;text-justify:inter-word;hyphens:auto}
 .prose p.dim{color:var(--muted)}
 .prose h2{font-size:1.35rem;margin:var(--s16) 0 var(--s5);color:var(--ink);letter-spacing:-0.02em;text-align:left}
@@ -361,11 +364,11 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;font-style:normal;letter-spacing:
   </header>
 
   <article class="prose">
-    <p class="reveal" style="--reveal-delay:40ms">I only need to connect tools that already work, a few lines of Python, and well-structured memory.</p>
-
-    <p class="reveal" style="--reveal-delay:80ms">That philosophy is how Maestro was born: a project that has become a core part of my day-to-day as a developer and systems administrator.</p>
-
-    <p class="reveal" style="--reveal-delay:120ms">Maestro is an orchestration system built to connect agents, projects, tools, services, and infrastructure.</p>
+    <div class="intro">
+      <p class="reveal" style="--reveal-delay:40ms">I only need to connect tools that already work, a few lines of Python, and well-structured memory.</p>
+      <p class="reveal" style="--reveal-delay:80ms">That philosophy is how Maestro was born: a project that has become a core part of my day-to-day as a developer and systems administrator.</p>
+      <p class="reveal" style="--reveal-delay:120ms">Maestro is an orchestration system built to connect agents, projects, tools, services, and infrastructure.</p>
+    </div>
 
     <p id="flow" class="flow-caption reveal" style="--reveal-delay:140ms">Basic flow</p>
     <div class="flow-map flow-map--basico reveal" style="--reveal-delay:160ms">
