@@ -84,7 +84,8 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 */
 .cover .hero-visual{
   position:absolute;z-index:2;
-  right:max(2.5vw,var(--s4));
+  /* sit in the gap between copy and the right edge (slight inset) */
+  right:max(6vw,var(--s10));
   top:42vh;
   width:min(30vw,46vh,420px);
   pointer-events:none;
