@@ -52,11 +52,9 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .langs a:hover{color:var(--accent)}
 .langs .sep{color:var(--rule);user-select:none}
 
-/* Cover hero: title left/bottom, mark raised and vertically centered with hero */
+/* Cover hero: title left/bottom; mark TOP-anchored upper-right (croquis), not center+translateY */
 .cover{
-  min-height:100svh;position:relative;
-  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,.85fr);
-  align-items:end;column-gap:clamp(1rem,4vw,3rem);
+  min-height:100svh;position:relative;display:flex;align-items:flex-end;
   padding:max(5.5rem,10vh) max(4vw,var(--s8)) var(--s16);
   overflow:visible;
 }
@@ -69,47 +67,47 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover .art::after{content:"";position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;
   background:repeating-linear-gradient(115deg,oklch(100% 0 0/.03) 0 2px,transparent 2px 8px);
   -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 50%,transparent 100%)}
-.cover .hero-grid{
-  position:relative;z-index:2;grid-column:1 / -1;display:contents;
-}
-.cover .c{position:relative;z-index:2;max-width:min(52rem,100%);text-align:left;justify-self:start;align-self:end}
+.cover .hero-grid{position:relative;z-index:2;width:100%;display:block}
+.cover .c{position:relative;z-index:2;max-width:min(52rem,58vw);text-align:left}
 .cover .k{font-family:var(--fm);font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2)}
 .cover h1{font-size:clamp(2.8rem,8vw,6.5rem);margin-top:var(--s4);max-width:14ch;letter-spacing:-0.01em;line-height:1.06;word-break:normal;overflow-wrap:normal;text-align:left}
 .cover h1 .g{color:var(--accent);text-shadow:none}
 .cover p{color:var(--muted);font-size:1.2rem;max-width:44ch;margin-top:var(--s6);line-height:1.62;text-align:left}
 .cover .a{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s8);justify-content:flex-start}
 .cover .a .btn{text-decoration:none;border-radius:0;padding:.8rem 1.3rem;font-family:var(--fd);font-weight:600}
+/* top = top edge of mark (under topbar / Construyo band). No translateY(-50%) — that was clipping it. */
 .cover .hero-visual{
-  position:relative;z-index:2;justify-self:end;align-self:center;
-  margin-top:-8vh; /* raise vs text baseline / croquis target */
-  perspective:1200px;pointer-events:none;
+  position:absolute;z-index:2;right:max(3vw,var(--s6));
+  top:max(6.25rem,11vh);
+  width:min(34vw,380px);
+  pointer-events:none;
 }
 .cover .hero-photo{
-  margin:0;width:min(36vw,400px);border-radius:0;overflow:hidden;
+  margin:0;width:100%;border-radius:0;overflow:hidden;
   border:0;background:#000;
   box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 56px oklch(86% 0.28 150/.28);
-  transform:rotateY(-8deg) rotateX(4deg);
-  animation:cover-tilt 8s ease-in-out infinite;
+  /* croquis: clear 2D lean + float (rotateY alone looked flat) */
+  transform:rotate(-14deg);
+  animation:cover-float 7s ease-in-out infinite;
+  transform-origin:center center;
 }
-@keyframes cover-tilt{
-  0%,100%{transform:rotateY(-8deg) rotateX(4deg) translateY(0)}
-  50%{transform:rotateY(-4deg) rotateX(2deg) translateY(-10px)}
+@keyframes cover-float{
+  0%,100%{transform:rotate(-14deg) translateY(0)}
+  50%{transform:rotate(-9deg) translateY(-16px)}
 }
 .cover .hero-photo img{
   display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#000;
   image-rendering:pixelated;image-rendering:crisp-edges;
 }
 @media(max-width:959px){
-  .cover{
-    grid-template-columns:1fr;align-items:start;
-    padding-top:max(6.5rem,10vh);overflow:hidden;
-  }
+  .cover{align-items:flex-start;padding-top:max(6.5rem,10vh);overflow:hidden}
   .cover .hero-grid{display:flex;flex-direction:column}
-  .cover .hero-visual{order:-1;justify-self:start;align-self:start;margin:0 0 var(--s8);pointer-events:auto}
-  .cover .hero-photo{width:min(42vw,220px);transform:none;animation:none}
+  .cover .c{max-width:100%}
+  .cover .hero-visual{position:relative;right:auto;top:auto;width:min(42vw,220px);margin:0 0 var(--s8);order:-1;pointer-events:auto}
+  .cover .hero-photo{transform:none;animation:none}
 }
 @media (prefers-reduced-motion: reduce){
-  .cover .hero-photo{animation:none!important;transform:rotateY(-6deg) rotateX(3deg)!important}
+  .cover .hero-photo{animation:none!important;transform:rotate(-12deg)!important}
 }
 
 /* sections — first body block sits closer after cover */
