@@ -75,25 +75,29 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover p{color:var(--muted);font-size:1.2rem;max-width:44ch;margin-top:var(--s6);line-height:1.62;text-align:left}
 .cover .a{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s8);justify-content:flex-start}
 .cover .a .btn{text-decoration:none;border-radius:0;padding:.8rem 1.3rem;font-family:var(--fd);font-weight:600}
-/* top = top edge of mark (under topbar / Construyo band). No translateY(-50%) — that was clipping it. */
+/*
+  Croquis red box ≈ 41–87% viewport height, right third.
+  Wrong param before: top + translateY(-50%) treated top as CENTER → mark sat too low / clipped.
+  Correct: top = TOP edge of the mark (≈42vh), size fills the box, no Y-centering.
+*/
 .cover .hero-visual{
-  position:absolute;z-index:2;right:max(3vw,var(--s6));
-  top:max(6.25rem,11vh);
-  width:min(34vw,380px);
+  position:absolute;z-index:2;
+  right:max(2.5vw,var(--s4));
+  top:42vh;
+  width:min(30vw,46vh,420px);
   pointer-events:none;
 }
 .cover .hero-photo{
   margin:0;width:100%;border-radius:0;overflow:hidden;
   border:0;background:#000;
   box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 56px oklch(86% 0.28 150/.28);
-  /* croquis: clear 2D lean + float (rotateY alone looked flat) */
-  transform:rotate(-14deg);
+  transform:rotate(-12deg);
   animation:cover-float 7s ease-in-out infinite;
   transform-origin:center center;
 }
 @keyframes cover-float{
-  0%,100%{transform:rotate(-14deg) translateY(0)}
-  50%{transform:rotate(-9deg) translateY(-16px)}
+  0%,100%{transform:rotate(-12deg) translateY(0)}
+  50%{transform:rotate(-7deg) translateY(-14px)}
 }
 .cover .hero-photo img{
   display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#000;
