@@ -75,8 +75,10 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover .a{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s8);justify-content:flex-start}
 .cover .a .btn{text-decoration:none;border-radius:0;padding:.8rem 1.3rem;font-family:var(--fd);font-weight:600}
 .cover .hero-visual{
-  position:absolute;z-index:2;right:max(4vw,var(--s8));top:50%;
-  transform:translateY(-50%);perspective:1200px;pointer-events:none;
+  position:absolute;z-index:2;right:max(4vw,var(--s8));
+  /* viewport middle (not % of tall cover) + slight raise */
+  top:44vh;transform:translateY(-50%);
+  perspective:1200px;pointer-events:none;
 }
 .cover .hero-photo{
   margin:0;width:min(38vw,420px);border-radius:0;overflow:hidden;
