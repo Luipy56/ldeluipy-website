@@ -52,9 +52,10 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .langs a:hover{color:var(--accent)}
 .langs .sep{color:var(--rule);user-select:none}
 
-/* Cover hero: title left/bottom; mark TOP-anchored upper-right (croquis), not center+translateY */
+/* Cover hero — Satisfecho landing pattern (amvara9 pos landing / satisfecho.de):
+   grid 1.05fr / 0.95fr, align center; photo rotateY(-8) rotateX(4) + soft float. */
 .cover{
-  min-height:100svh;position:relative;display:flex;align-items:flex-end;
+  min-height:100svh;position:relative;display:flex;align-items:center;
   padding:max(5.5rem,10vh) max(4vw,var(--s8)) var(--s16);
   overflow:visible;
 }
@@ -67,40 +68,35 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover .art::after{content:"";position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;
   background:repeating-linear-gradient(115deg,oklch(100% 0 0/.03) 0 2px,transparent 2px 8px);
   -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 50%,transparent 100%)}
-/* Do NOT position .hero-grid — it was the wrong containing block for absolute .hero-visual
-   (top:42vh was offset from the bottom text stack, not the cover). */
-.cover .hero-grid{width:100%;display:block}
-.cover .c{position:relative;z-index:2;max-width:min(52rem,58vw);text-align:left}
+.cover .hero-grid{
+  position:relative;z-index:2;width:100%;
+  display:grid;grid-template-columns:1fr;gap:var(--s10);align-items:center;
+}
+@media(min-width:960px){
+  .cover .hero-grid{grid-template-columns:1.05fr .95fr;gap:var(--s8)}
+}
+.cover .c{position:relative;z-index:2;max-width:min(52rem,100%);text-align:left;justify-self:start}
 .cover .k{font-family:var(--fm);font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2)}
 .cover h1{font-size:clamp(2.8rem,8vw,6.5rem);margin-top:var(--s4);max-width:14ch;letter-spacing:-0.01em;line-height:1.06;word-break:normal;overflow-wrap:normal;text-align:left}
 .cover h1 .g{color:var(--accent);text-shadow:none}
 .cover p{color:var(--muted);font-size:1.2rem;max-width:44ch;margin-top:var(--s6);line-height:1.62;text-align:left}
 .cover .a{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s8);justify-content:flex-start}
 .cover .a .btn{text-decoration:none;border-radius:0;padding:.8rem 1.3rem;font-family:var(--fd);font-weight:600}
-/*
-  Croquis red box ≈ 41–87% viewport height, right third.
-  Wrong param before: top + translateY(-50%) treated top as CENTER → mark sat too low / clipped.
-  Correct: top = TOP edge of the mark (≈42vh), size fills the box, no Y-centering.
-*/
 .cover .hero-visual{
-  position:absolute;z-index:2;
-  /* sit in the gap between copy and the right edge (slight inset) */
-  right:max(6vw,var(--s10));
-  top:42vh;
-  width:min(30vw,46vh,420px);
-  pointer-events:none;
+  position:relative;z-index:2;justify-self:center;
+  width:min(100%,380px);perspective:1200px;pointer-events:none;
 }
 .cover .hero-photo{
   margin:0;width:100%;border-radius:0;overflow:hidden;
   border:0;background:#000;
   box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 56px oklch(86% 0.28 150/.28);
-  transform:rotate(-12deg);
-  animation:cover-float 7s ease-in-out infinite;
-  transform-origin:center center;
+  /* Satisfecho.de landing-hero__photo */
+  transform:rotateY(-8deg) rotateX(4deg);
+  animation:cover-tilt 8s ease-in-out infinite;
 }
-@keyframes cover-float{
-  0%,100%{transform:rotate(-12deg) translateY(0)}
-  50%{transform:rotate(-7deg) translateY(-14px)}
+@keyframes cover-tilt{
+  0%,100%{transform:rotateY(-8deg) rotateX(4deg) translateY(0)}
+  50%{transform:rotateY(-4deg) rotateX(2deg) translateY(-8px)}
 }
 .cover .hero-photo img{
   display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#000;
@@ -108,13 +104,12 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 }
 @media(max-width:959px){
   .cover{align-items:flex-start;padding-top:max(6.5rem,10vh);overflow:hidden}
+  .cover .hero-visual{width:min(42vw,220px);justify-self:start;order:-1;margin:0 0 var(--s8);pointer-events:auto}
   .cover .hero-grid{display:flex;flex-direction:column}
-  .cover .c{max-width:100%}
-  .cover .hero-visual{position:relative;right:auto;top:auto;width:min(42vw,220px);margin:0 0 var(--s8);order:-1;pointer-events:auto}
   .cover .hero-photo{transform:none;animation:none}
 }
 @media (prefers-reduced-motion: reduce){
-  .cover .hero-photo{animation:none!important;transform:rotate(-12deg)!important}
+  .cover .hero-photo{animation:none!important;transform:rotateY(-6deg) rotateX(3deg)!important}
 }
 
 /* sections — first body block sits closer after cover */
