@@ -67,7 +67,9 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover .art::after{content:"";position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;
   background:repeating-linear-gradient(115deg,oklch(100% 0 0/.03) 0 2px,transparent 2px 8px);
   -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 50%,transparent 100%)}
-.cover .hero-grid{position:relative;z-index:2;width:100%;display:block}
+/* Do NOT position .hero-grid — it was the wrong containing block for absolute .hero-visual
+   (top:42vh was offset from the bottom text stack, not the cover). */
+.cover .hero-grid{width:100%;display:block}
 .cover .c{position:relative;z-index:2;max-width:min(52rem,58vw);text-align:left}
 .cover .k{font-family:var(--fm);font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2)}
 .cover h1{font-size:clamp(2.8rem,8vw,6.5rem);margin-top:var(--s4);max-width:14ch;letter-spacing:-0.01em;line-height:1.06;word-break:normal;overflow-wrap:normal;text-align:left}
