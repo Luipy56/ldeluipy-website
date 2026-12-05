@@ -38,7 +38,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
   background:transparent;color:var(--ink);text-decoration:none;cursor:pointer;
   transition:border-color .12s var(--eo),color .12s var(--eo),background .12s var(--eo),transform .12s var(--eo);
 }
-.btn.primary{background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:700}
+.btn.primary{background:var(--accent);color:var(--paper);border-color:var(--accent);font-family:var(--fd);font-weight:700}
 .btn.primary:hover{color:var(--paper);transform:translateY(-1px)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
 .btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
