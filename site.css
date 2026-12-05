@@ -36,17 +36,17 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .btn.ghost{background:oklch(23% 0.03 165/.6);color:var(--ink);border:1px solid var(--rule)}
 .btn.ghost:hover{transform:translateY(-2px);border-color:var(--accent2)}
 
-/* N12 · banner + retract (taller topbar) */
-.banner{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s4);padding:1.35rem max(4vw,var(--s6));
-  background:oklch(14% 0.02 160/.55);backdrop-filter:blur(12px);transition:transform .3s var(--eo)}
+/* N12 · banner + retract */
+.banner{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s3);padding:var(--s4) max(4vw,var(--s6));
+  background:oklch(14% 0.02 160/.5);backdrop-filter:blur(8px);transition:transform .3s var(--eo)}
 .banner.hide{transform:translateY(-100%)}
-.banner .b{font-family:var(--fm);font-weight:500;font-size:1.05rem;display:inline-flex;align-items:center;gap:.65rem;color:var(--ink);text-decoration:none}
+.banner .b{font-family:var(--fm);font-weight:500;display:inline-flex;align-items:center;gap:.55rem;color:var(--ink);text-decoration:none}
 .banner .b:hover{color:var(--accent)}
-.banner .b-mark{width:1.85rem;height:1.85rem;border-radius:0;object-fit:contain;background:#000;image-rendering:pixelated}
-.banner a.cta{font-family:var(--fm);font-size:.92rem;border:1px solid var(--rule);border-radius:0;padding:.55rem 1.15rem;color:var(--ink);text-decoration:none}
+.banner .b-mark{width:1.45rem;height:1.45rem;border-radius:0;object-fit:contain;background:#000;image-rendering:pixelated}
+.banner a.cta{font-family:var(--fm);font-size:.85rem;border:1px solid var(--rule);border-radius:0;padding:.45rem 1rem;color:var(--ink);text-decoration:none}
 .banner a.cta:hover{border-color:var(--accent);color:var(--accent)}
-.banner .end{display:flex;align-items:center;gap:var(--s5);flex-shrink:0}
-.langs{display:inline-flex;align-items:center;gap:.45rem;font-family:var(--fm);font-size:.84rem;letter-spacing:.08em}
+.banner .end{display:flex;align-items:center;gap:var(--s4);flex-shrink:0}
+.langs{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--fm);font-size:.78rem;letter-spacing:.08em}
 .langs a{color:var(--neutral);text-decoration:none}
 .langs a[aria-current="page"]{color:var(--accent)}
 .langs a:hover{color:var(--accent)}
@@ -55,8 +55,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 /* Cover hero: left-wall title + floating/rotated mark (Satisfecho essence) */
 .cover{
   min-height:92svh;position:relative;display:flex;align-items:flex-end;
-  /* ~1.5x previous top clearance under taller topbar */
-  padding:max(9vw,6.5rem) max(4vw,var(--s8)) var(--s16);overflow:hidden;
+  padding:max(6vw,var(--s16)) max(4vw,var(--s8)) var(--s16);overflow:hidden;
 }
 .cover .art{position:absolute;inset:0;z-index:0;pointer-events:none;
   background:
@@ -77,7 +76,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover .a .btn{text-decoration:none;border-radius:0;padding:.8rem 1.3rem;font-family:var(--fd);font-weight:600}
 .cover .hero-visual{
   position:absolute;z-index:2;right:max(4vw,var(--s8));top:50%;
-  transform:translateY(-42%);perspective:1200px;pointer-events:none;
+  transform:translateY(-50%);perspective:1200px;pointer-events:none;
 }
 .cover .hero-photo{
   margin:0;width:min(38vw,420px);border-radius:0;overflow:hidden;
@@ -97,7 +96,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 @media(max-width:959px){
   .cover .hero-visual{position:relative;right:auto;top:auto;transform:none;margin:0 0 var(--s8);pointer-events:auto}
   .cover .hero-photo{width:min(42vw,220px);transform:none;animation:none}
-  .cover{align-items:flex-start;padding-top:max(8rem,12vh);display:flex;flex-direction:column}
+  .cover{align-items:flex-start;padding-top:max(6.5rem,10vh);display:flex;flex-direction:column}
   .cover .hero-grid{display:flex;flex-direction:column}
 }
 @media (prefers-reduced-motion: reduce){
