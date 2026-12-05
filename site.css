@@ -40,8 +40,10 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .banner{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s3);padding:var(--s4) max(4vw,var(--s6));
   background:oklch(14% 0.02 160/.5);backdrop-filter:blur(8px);transition:transform .3s var(--eo)}
 .banner.hide{transform:translateY(-100%)}
-.banner .b{font-family:var(--fm);font-weight:500;display:flex;align-items:center}
-.banner a.cta{font-family:var(--fm);font-size:.85rem;border:1px solid var(--rule);border-radius:8px;padding:.4rem 1rem;color:var(--ink)}
+.banner .b{font-family:var(--fm);font-weight:500;display:inline-flex;align-items:center;gap:.55rem;color:var(--ink);text-decoration:none}
+.banner .b:hover{color:var(--accent)}
+.banner .b-mark{width:1.45rem;height:1.45rem;border-radius:.35rem;object-fit:contain;background:#000;border:1px solid var(--rule);image-rendering:pixelated}
+.banner a.cta{font-family:var(--fm);font-size:.85rem;border:1px solid var(--rule);border-radius:999px;padding:.45rem 1rem;color:var(--ink);text-decoration:none}
 .banner a.cta:hover{border-color:var(--accent);color:var(--accent)}
 .banner .end{display:flex;align-items:center;gap:var(--s4);flex-shrink:0}
 .langs{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--fm);font-size:.78rem;letter-spacing:.08em}
@@ -50,22 +52,52 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .langs a:hover{color:var(--accent)}
 .langs .sep{color:var(--rule);user-select:none}
 
-/* Photographic cover — bottom of .art lands on --paper so cover→body has no hard shelf */
-.cover{min-height:92svh;position:relative;display:flex;align-items:flex-end;padding:max(6vw,var(--s16)) max(4vw,var(--s8)) var(--s16);overflow:hidden}
-.cover .art{position:absolute;inset:0;z-index:0;
+/* Cover hero (Maestro-style two column + mark) */
+.cover{
+  min-height:92svh;position:relative;display:flex;align-items:center;
+  padding:max(7rem,12vh) max(4vw,var(--s8)) var(--s16);overflow:hidden;
+}
+.cover .art{position:absolute;inset:0;z-index:0;pointer-events:none;
   background:
-    linear-gradient(to bottom,transparent 58%,var(--paper) 100%),
-    radial-gradient(55% 70% at 78% 18%,oklch(48% 0.12 155/.22),transparent 68%),
-    linear-gradient(160deg,oklch(18% 0.03 160),var(--paper));}
-.cover .art::after{content:"";position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;
+    radial-gradient(42% 38% at 88% 8%,oklch(60% 0.22 155/.16),transparent 70%),
+    radial-gradient(36% 42% at 8% 88%,oklch(55% 0.16 175/.1),transparent 70%),
+    linear-gradient(180deg,oklch(16% 0.025 160),var(--paper));}
+.cover .art::after{content:"";position:absolute;inset:0;opacity:.2;mix-blend-mode:overlay;
   background:repeating-linear-gradient(115deg,oklch(100% 0 0/.03) 0 2px,transparent 2px 8px);
-  -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 50%,transparent 100%)}
-.cover .c{position:relative;z-index:2;max-width:min(52rem,92vw)}
+  -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+.cover .hero-grid{
+  position:relative;z-index:2;width:100%;max-width:72rem;margin-inline:auto;
+  display:grid;grid-template-columns:1fr;gap:var(--s10);align-items:center;
+}
+@media(min-width:960px){
+  .cover .hero-grid{grid-template-columns:1.1fr .9fr;gap:var(--s8)}
+}
+.cover .c{max-width:min(40rem,100%)}
 .cover .k{font-family:var(--fm);font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2)}
-.cover h1{font-size:clamp(2.8rem,8vw,6.5rem);margin-top:var(--s4);max-width:14ch;letter-spacing:-0.01em;word-break:normal;overflow-wrap:normal}
-.cover h1 .g{color:var(--accent)}
-.cover p{color:var(--muted);font-size:1.2rem;max-width:44ch;margin-top:var(--s6)}
+.cover h1{font-size:clamp(2.6rem,6.5vw,4.6rem);margin-top:var(--s5);max-width:14ch;letter-spacing:-0.03em;line-height:1.05;word-break:normal;overflow-wrap:normal}
+.cover h1 .g{color:var(--accent);text-shadow:0 0 28px oklch(86% 0.28 150/.35)}
+.cover p{color:var(--muted);font-size:clamp(1.05rem,2vw,1.22rem);max-width:36rem;margin-top:var(--s6);line-height:1.6}
 .cover .a{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s8)}
+.cover .a .btn{text-decoration:none;border-radius:999px;padding:.8rem 1.3rem;font-family:var(--fd);font-weight:600}
+.cover .hero-visual{display:flex;justify-content:center;perspective:1200px}
+.cover .hero-photo{
+  margin:0;width:min(100%,380px);border-radius:22px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.14);background:#000;
+  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1),0 0 42px oklch(86% 0.28 150/.28);
+  transform:rotateY(-8deg) rotateX(4deg);animation:cover-tilt 8s ease-in-out infinite;
+}
+@keyframes cover-tilt{
+  0%,100%{transform:rotateY(-8deg) rotateX(4deg) translateY(0)}
+  50%{transform:rotateY(-4deg) rotateX(2deg) translateY(-8px)}
+}
+.cover .hero-photo img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#000;image-rendering:pixelated}
+@media(max-width:959px){
+  .cover .hero-photo{width:min(100%,240px);transform:none;animation:none}
+  .cover{align-items:flex-start;padding-top:max(6.5rem,10vh)}
+}
+@media (prefers-reduced-motion: reduce){
+  .cover .hero-photo{animation:none!important;transform:none!important}
+}
 
 /* sections — first body block sits closer after cover */
 .section{padding-block:var(--s24)}

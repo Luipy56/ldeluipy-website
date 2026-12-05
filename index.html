@@ -29,7 +29,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=20261118a">
+<link rel="stylesheet" href="/site.css?v=20261205a">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","@id":"https://ldeluipy.es/#person","name":"Luipy","url":"https://ldeluipy.es/","jobTitle":"Full-stack developer and sysadmin","sameAs":["https://github.com/Luipy56","https://luipy.itch.io/"],"mainEntityOfPage":{"@type":"WebSite","@id":"https://ldeluipy.es/#website","name":"Luipy","url":"https://ldeluipy.es/","inLanguage":["es","en"],"publisher":{"@id":"https://ldeluipy.es/#person"}}}
 </script>
@@ -37,7 +37,10 @@
 <body>
 
   <header class="banner enter-nav" id="banner">
-    <span class="b">luipy</span>
+    <a class="b" href="/">
+      <img class="b-mark" src="/luipy-mark.png" width="32" height="32" alt="" decoding="async">
+      <span>luipy</span>
+    </a>
     <div class="end">
       <nav class="langs" aria-label="Idioma">
         <a href="/" hreflang="es" lang="es" aria-current="page">ES</a>
@@ -49,15 +52,23 @@
   </header>
 
   <main>
-    <!-- Photographic cover -->
+    <!-- Cover hero -->
     <section class="cover">
       <div class="art enter-media" aria-hidden="true"></div>
-      <div class="c">
-        <span class="k enter-item" style="--enter:1">Desarrollador full-stack &amp; sysadmin</span>
-        <h1 class="enter-item" style="--enter:2">Construyo el software <span class="g">y enciendo</span> el servidor.</h1>
-        <p class="enter-item" style="--enter:3">Soy Luipy. Webs, bots e infraestructura Linux: llevo el proyecto entero, del código al servidor en marcha.</p>
-        <div class="a enter-item" style="--enter:4">
-          <a class="btn ghost" href="https://github.com/Luipy56" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <div class="hero-grid">
+        <div class="c">
+          <span class="k enter-item" style="--enter:1">Desarrollador full-stack &amp; sysadmin</span>
+          <h1 class="enter-item" style="--enter:2">Construyo el software <span class="g">y enciendo</span> el servidor.</h1>
+          <p class="enter-item" style="--enter:3">Soy Luipy. Webs, bots e infraestructura Linux: llevo el proyecto entero, del código al servidor en marcha.</p>
+          <div class="a enter-item" style="--enter:4">
+            <a class="btn primary" href="#mapa">Ver el mapa</a>
+            <a class="btn ghost" href="https://github.com/Luipy56" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div class="hero-visual enter-item" style="--enter:5">
+          <figure class="hero-photo">
+            <img src="/luipy-mark.png" width="640" height="640" alt="Icono de Luipy: marco blanco con dos ojos" decoding="async" fetchpriority="high">
+          </figure>
         </div>
       </div>
     </section>
