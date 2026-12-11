@@ -123,6 +123,24 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 .cover.is-scroll-driven .art{
   will-change:transform,opacity;backface-visibility:hidden;
 }
+/* Floating mark that reappears on later sections */
+.scroll-mark-float{
+  position:fixed;z-index:6;pointer-events:none;
+  width:min(18vw,112px);aspect-ratio:1;
+  opacity:0;visibility:hidden;
+  will-change:transform,opacity;backface-visibility:hidden;
+}
+.scroll-mark-float__photo{
+  width:100%;height:100%;background:#000;
+  box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 28px oklch(86% 0.28 150/.22);
+}
+.scroll-mark-float img{
+  display:block;width:100%;height:100%;object-fit:contain;background:#000;
+  image-rendering:pixelated;image-rendering:crisp-edges;
+}
+@media (prefers-reduced-motion: reduce){
+  .scroll-mark-float{display:none!important}
+}
 
 /* sections — first body block sits closer after cover */
 .section{padding-block:var(--s24)}
