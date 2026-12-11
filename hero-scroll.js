@@ -52,41 +52,6 @@
     return wrap;
   }
 
-  function sectionSelectors() {
-    // ES + EN ids
-    return [
-      { sel: "#mapa, #map", spot: "right" },
-      { sel: "#trabajo, #work", spot: "left" },
-      { sel: "#contacto, #contact", spot: "right-low" },
-    ];
-  }
-
-  function spotProps(spot, desk) {
-    if (spot === "left") {
-      return {
-        left: desk ? "4vw" : "3vw",
-        right: "auto",
-        bottom: desk ? "22vh" : "16vh",
-        x: desk ? -24 : -12,
-      };
-    }
-    if (spot === "right-low") {
-      return {
-        left: "auto",
-        right: desk ? "4vw" : "3vw",
-        bottom: desk ? "12vh" : "10vh",
-        x: desk ? 24 : 12,
-      };
-    }
-    // right default
-    return {
-      left: "auto",
-      right: desk ? "4vw" : "3vw",
-      bottom: desk ? "24vh" : "18vh",
-      x: desk ? 24 : 12,
-    };
-  }
-
   /**
    * @param {object} [opts]
    * @param {string|Element} [opts.root=.cover]
@@ -109,6 +74,7 @@
     var photo = root.querySelector(".hero-photo");
     var art = root.querySelector(".art");
     var photoImg = root.querySelector(".hero-photo img");
+    var main = document.querySelector("main") || document.body;
     if (!copy || !visual) return false;
 
     var gsap = global.gsap;
@@ -132,6 +98,8 @@
         },
         function (mctx) {
           var desk = !!mctx.conditions.isDesktop;
+          var vw = global.innerWidth || 1200;
+          var travelX = desk ? Math.min(vw * 0.62, 720) : Math.min(vw * 0.55, 280);
 
           gsap.set([copy, visual, art].filter(Boolean), {
             transformOrigin: "50% 50%",
@@ -145,15 +113,22 @@
             });
           }
 
+          // Fixed corner anchor; journey is pure x/y (avoids left/right fights)
           gsap.set(floatEl, {
+            left: "auto",
+            right: desk ? "4vw" : "3vw",
+            top: "auto",
+            bottom: desk ? "26vh" : "20vh",
+            x: 0,
+            y: 0,
+            rotation: -10,
+            scale: 0.5,
             autoAlpha: 0,
-            scale: 0.55,
             force3D: true,
             transformOrigin: "50% 50%",
           });
 
-          // --- 1) Hero sinks into the background BEFORE leaving camera ---
-          // end while cover is still partly visible (bottom hits ~35% viewport)
+          // --- 1) Hero exit (unchanged intent) ---
           var exit = gsap.timeline({
             defaults: { ease: "none", force3D: true },
             scrollTrigger: {
@@ -176,7 +151,6 @@
             0
           );
 
-          // Mark collapses into the page depth / background
           exit.to(
             visual,
             {
@@ -212,65 +186,84 @@
             );
           }
 
-          // --- 2) Small mark pulses through later sections ---
-          var sections = sectionSelectors();
-          for (var i = 0; i < sections.length; i++) {
-            (function (entry) {
-              var trigger = document.querySelector(entry.sel);
-              if (!trigger) return;
+          // --- 2) One continuous float journey (no overlapping section triggers) ---
+          var journey = gsap.timeline({
+            defaults: { ease: "none", force3D: true, overwrite: "auto" },
+            scrollTrigger: {
+              trigger: main,
+              start: function () {
+                return root.offsetHeight * 0.72;
+              },
+              end: "bottom bottom-=8%",
+              scrub: scrub,
+              invalidateOnRefresh: true,
+            },
+          });
 
-              var spot = spotProps(entry.spot, desk);
-              var pulse = gsap.timeline({
-                defaults: { ease: "none", force3D: true },
-                scrollTrigger: {
-                  trigger: trigger,
-                  start: "top 70%",
-                  end: "bottom 25%",
-                  scrub: scrub,
-                  invalidateOnRefresh: true,
-                },
-              });
+          // Soft enter
+          journey.to(
+            floatEl,
+            {
+              autoAlpha: 0.95,
+              scale: 1,
+              y: desk ? -28 : -16,
+              duration: 0.14,
+            },
+            0
+          );
 
-              pulse.set(floatEl, {
-                left: spot.left,
-                right: spot.right,
-                bottom: spot.bottom,
-              });
+          // Continuous lean/spin while visible (never fully static)
+          journey.to(
+            floatEl,
+            {
+              rotation: desk ? 28 : 18,
+              duration: 0.72,
+            },
+            0.08
+          );
 
-              pulse.fromTo(
-                floatEl,
-                {
-                  autoAlpha: 0,
-                  scale: 0.45,
-                  y: 36,
-                  x: spot.x,
-                  rotation: -8,
-                },
-                {
-                  autoAlpha: 0.92,
-                  scale: 1,
-                  y: 0,
-                  x: 0,
-                  rotation: 4,
-                  duration: 0.4,
-                },
-                0
-              );
+          // Path: right mid → drift up → cross to left → settle lower-right
+          journey.to(
+            floatEl,
+            {
+              x: desk ? -40 : -18,
+              y: desk ? -120 : -70,
+              duration: 0.22,
+            },
+            0.12
+          );
+          journey.to(
+            floatEl,
+            {
+              x: -travelX,
+              y: desk ? -40 : -24,
+              duration: 0.28,
+            },
+            0.34
+          );
+          journey.to(
+            floatEl,
+            {
+              x: desk ? -travelX * 0.15 : -travelX * 0.2,
+              y: desk ? 70 : 40,
+              rotation: desk ? -16 : -10,
+              duration: 0.26,
+            },
+            0.62
+          );
 
-              pulse.to(
-                floatEl,
-                {
-                  autoAlpha: 0,
-                  scale: 0.55,
-                  y: -28,
-                  x: spot.x * -0.4,
-                  rotation: 10,
-                  duration: 0.4,
-                },
-                0.6
-              );
-            })(sections[i]);
-          }
+          // Soft exit (long fade — no hard cut near the footer)
+          journey.to(
+            floatEl,
+            {
+              autoAlpha: 0,
+              scale: 0.62,
+              y: desk ? 110 : 70,
+              rotation: desk ? -6 : -4,
+              duration: 0.2,
+            },
+            0.8
+          );
 
           return function () {};
         }
