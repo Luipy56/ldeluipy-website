@@ -115,6 +115,14 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:-0.03em;line-heigh
 @media (prefers-reduced-motion: reduce){
   .cover .hero-photo{animation:none!important;transform:rotateY(-6deg) rotateX(3deg)!important}
 }
+/* GSAP ScrollTrigger probe: pause CSS tilt while scrub owns transforms */
+.cover.is-scroll-driven .hero-photo{animation:none!important}
+.cover.is-scroll-driven .c,
+.cover.is-scroll-driven .hero-visual,
+.cover.is-scroll-driven .hero-photo,
+.cover.is-scroll-driven .art{
+  will-change:transform,opacity;backface-visibility:hidden;
+}
 
 /* sections — first body block sits closer after cover */
 .section{padding-block:var(--s24)}
