@@ -98,8 +98,7 @@
         },
         function (mctx) {
           var desk = !!mctx.conditions.isDesktop;
-          var vw = global.innerWidth || 1200;
-          var travelX = desk ? Math.min(vw * 0.62, 720) : Math.min(vw * 0.55, 280);
+          var floatPhoto = floatEl.querySelector(".scroll-mark-float__photo");
 
           gsap.set([copy, visual, art].filter(Boolean), {
             transformOrigin: "50% 50%",
@@ -113,7 +112,7 @@
             });
           }
 
-          // Fixed corner anchor; journey is pure x/y (avoids left/right fights)
+          // Wrapper stays put (corner). Spin only the inner photo on its own axis.
           gsap.set(floatEl, {
             left: "auto",
             right: desk ? "4vw" : "3vw",
@@ -121,12 +120,19 @@
             bottom: desk ? "26vh" : "20vh",
             x: 0,
             y: 0,
-            rotation: -10,
-            scale: 0.5,
+            rotation: 0,
+            scale: 0.72,
             autoAlpha: 0,
             force3D: true,
             transformOrigin: "50% 50%",
           });
+          if (floatPhoto) {
+            gsap.set(floatPhoto, {
+              rotation: -12,
+              transformOrigin: "50% 50%",
+              force3D: true,
+            });
+          }
 
           // --- 1) Hero exit (unchanged intent) ---
           var exit = gsap.timeline({
@@ -186,7 +192,7 @@
             );
           }
 
-          // --- 2) One continuous float journey (no overlapping section triggers) ---
+          // --- 2) Stationary float: fade + on-axis rotation only (no V path) ---
           var journey = gsap.timeline({
             defaults: { ease: "none", force3D: true, overwrite: "auto" },
             scrollTrigger: {
@@ -200,69 +206,37 @@
             },
           });
 
-          // Soft enter
           journey.to(
             floatEl,
             {
               autoAlpha: 0.95,
               scale: 1,
-              y: desk ? -28 : -16,
               duration: 0.14,
             },
             0
           );
 
-          // Continuous lean/spin while visible (never fully static)
-          journey.to(
-            floatEl,
-            {
-              rotation: desk ? 28 : 18,
-              duration: 0.72,
-            },
-            0.08
-          );
+          // Own-axis lean while fully visible
+          if (floatPhoto) {
+            journey.to(
+              floatPhoto,
+              {
+                rotation: desk ? 18 : 12,
+                duration: 0.72,
+              },
+              0.1
+            );
+          }
 
-          // Path: right mid → drift up → cross to left → settle lower-right
-          journey.to(
-            floatEl,
-            {
-              x: desk ? -40 : -18,
-              y: desk ? -120 : -70,
-              duration: 0.22,
-            },
-            0.12
-          );
-          journey.to(
-            floatEl,
-            {
-              x: -travelX,
-              y: desk ? -40 : -24,
-              duration: 0.28,
-            },
-            0.34
-          );
-          journey.to(
-            floatEl,
-            {
-              x: desk ? -travelX * 0.15 : -travelX * 0.2,
-              y: desk ? 70 : 40,
-              rotation: desk ? -16 : -10,
-              duration: 0.26,
-            },
-            0.62
-          );
-
-          // Soft exit (long fade — no hard cut near the footer)
+          // Soft exit — fade only, stay in place (no horizontal sweep)
           journey.to(
             floatEl,
             {
               autoAlpha: 0,
-              scale: 0.62,
-              y: desk ? 110 : 70,
-              rotation: desk ? -6 : -4,
-              duration: 0.2,
+              scale: 0.78,
+              duration: 0.18,
             },
-            0.8
+            0.82
           );
 
           return function () {};
