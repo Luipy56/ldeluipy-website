@@ -1,7 +1,7 @@
 /**
  * Luipy hero scroll probe — GSAP + ScrollTrigger
  * Modular, reusable: window.LuipyHeroScroll.init / destroy
- * Native scroll only (no pin / no hijack). scrub + reversible.
+ * Scrub + reversible. Temporary pin so the probe is visible while scrolling.
  * Animates transform + opacity only. Honors prefers-reduced-motion.
  */
 (function (global) {
@@ -30,6 +30,8 @@
    * @param {object} [opts]
    * @param {string|Element} [opts.root=.cover] hero section
    * @param {number|boolean} [opts.scrub=0.55] scrub lag (true = hard link)
+   * @param {boolean} [opts.pin=true] hold the hero while the scrub plays (probe)
+   * @param {string} [opts.end="+=90%"] scroll distance while pinned
    */
   function init(opts) {
     opts = opts || {};
@@ -58,6 +60,8 @@
     if (photo) photo.style.animation = "none";
 
     var scrub = opts.scrub == null ? 0.55 : opts.scrub;
+    var pin = opts.pin != null ? !!opts.pin : true;
+    var end = opts.end || "+=90%";
 
     ctx = gsap.context(function () {
       var mm = gsap.matchMedia();
@@ -69,6 +73,8 @@
         },
         function (mctx) {
           var desk = !!mctx.conditions.isDesktop;
+          // Shorter pin on small screens so the probe does not feel stuck
+          var scrollEnd = pin ? (desk ? end : "+=55%") : "bottom top";
 
           gsap.set([copy, visual, art].filter(Boolean), {
             transformOrigin: "50% 50%",
@@ -87,19 +93,22 @@
             scrollTrigger: {
               trigger: root,
               start: "top top",
-              end: "bottom top",
+              end: scrollEnd,
               scrub: scrub,
+              pin: pin,
+              pinSpacing: true,
+              anticipatePin: 1,
               invalidateOnRefresh: true,
-              // no pin → preserve native scroll
             },
           });
 
+          // Softer end opacity while pinned so the motion stays readable
           tl.to(
             copy,
             {
-              y: desk ? -72 : -36,
+              y: desk ? -56 : -28,
               scale: desk ? 0.97 : 0.98,
-              opacity: 0.12,
+              opacity: pin ? 0.45 : 0.12,
               rotation: desk ? -1.2 : -0.6,
             },
             0
@@ -108,10 +117,10 @@
           tl.to(
             visual,
             {
-              y: desk ? -110 : -48,
-              x: desk ? 36 : 12,
-              scale: desk ? 0.86 : 0.9,
-              opacity: 0.18,
+              y: desk ? -80 : -36,
+              x: desk ? 28 : 10,
+              scale: desk ? 0.88 : 0.92,
+              opacity: pin ? 0.55 : 0.18,
               rotation: desk ? 6 : 3,
             },
             0
@@ -134,7 +143,7 @@
               art,
               {
                 scale: 1.08,
-                opacity: 0.45,
+                opacity: 0.55,
               },
               0
             );
