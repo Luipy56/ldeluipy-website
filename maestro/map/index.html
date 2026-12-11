@@ -128,7 +128,7 @@ footer{display:flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-to
 <header>
   <div class="brand">
     <h1>Maestro · cómo funciona por dentro</h1>
-    <div class="sub">All-in + Básico + detalle · visualización de funciones de Maestro · v0.6.20</div>
+    <div class="sub">All-in + Básico + detalle · visualización de funciones de Maestro · v0.6.26</div>
   </div>
   <nav class="tabs" id="tabs"></nav>
 </header>
@@ -251,7 +251,7 @@ nodes:[
 
  /* Catálogo */
  {id:"catalog",k:"data",c:8.0,r:1.8,t:"Catálogo",s:"hosts JSON",d:"Fuente de verdad de hosts y proyectos. Si no está aquí, para Maestro no existe.",go:"proyecto",th:[3]},
- {id:"catProj",k:"data",c:7.2,r:0.3,t:"Proyectos",s:"10·63",d:"id, alias, path, ssh, CONTEXT, hub Redmine, flag autoagents, thread_host_label (scope título hilo v0.6.20).",go:"proyecto"},
+ {id:"catProj",k:"data",c:7.2,r:0.3,t:"Proyectos",s:"10·63",d:"id, alias, path, ssh, CONTEXT, hub Redmine, flag autoagents, thread_host_label (scope título), opcional redmine_project_identifier (CMDIP → dip-re; sin horas MaestroBot).",go:"proyecto"},
  {id:"catSkills",k:"data",c:8.5,r:0.3,t:"Skills",s:"45",d:"Playbooks a demanda (/list_skills). Grupos: tools 8, hyperframes 10, docs 4, ops 19, policy 4. Detalle a la derecha.",go:"cachitos",th:[2]},
  {id:"catTools",k:"agent",c:9.8,r:0.3,t:"Herramientas",s:"Shell·SSH·MCP",d:"Puerta para actuar: shell, SSH flota, chrome-mcp/Selenium, scripts Maestro.",go:"cachitos",th:[3]},
  {id:"inject",k:"laya",c:10.0,r:1.8,t:"Inyección",s:"solo lo justo",d:"Antes de lanzar el agente: mete en el prompt solo lo necesario (proyecto, sesión, CONTEXT). No carga todo el catálogo.",go:"guts",th:[2]},
@@ -261,9 +261,9 @@ nodes:[
  {id:"soft",k:"fallback",c:7.0,r:2.6,t:"Soft-maestro",s:"no confundir bot · proyecto",d:"Si Laya elige «maestro» pero el texto no habla del bot → none (título scope ????. No atar el hilo al producto Maestro por error).",go:"proyecto"},
 
  /* turno · modelos */
- {id:"queue",k:"step",c:5.8,r:5.3,t:"Cola",s:"FIFO por hilo",d:"Un worker por hilo: mensajes en orden, máx. 5 esperando. Otros hilos corren en paralelo.",go:"guts"},
+ {id:"queue",k:"step",c:5.8,r:5.3,t:"Cola",s:"FIFO · Stop/Run next/Cancel",d:"Un worker por hilo, máx. 5. Busy: Stop limpia cola; Run next la conserva; Cancel en cada ack quita un ítem. Otros hilos en paralelo.",go:"guts"},
  {id:"softwall",k:"fallback",c:6.8,r:7.2,t:"Muro blando",s:"25 min · tope 60",d:"En hilos largos: a los 25 min pausa, inyecta checkpoint y sigue el mismo chat (cola intacta). A los 60 min corta y ofrece Retry / nuevo chat / cerrar.",go:"turno"},
- {id:"stop",k:"user",c:7.0,r:4.3,t:"Stop",s:"corta este hilo",d:"Para solo el agente de este hilo y vacía su cola. El chat de Cursor se conserva; otros hilos no se enteran.",go:"turno"},
+ {id:"stop",k:"user",c:7.0,r:4.3,t:"Stop",s:"corta este hilo",d:"Busy: Stop = corta resume y vacía la cola; Run next = corta resume y deja la FIFO. En cada ack en cola, Cancel quita solo ese ítem. /stop_ca sigue limpiando toda la cola. Chat Cursor intacto; otros hilos no se enteran.",go:"turno"},
  {id:"models",k:"decision",c:8.6,r:6.2,t:"Modelos",s:"lista blanca",d:"Solo modelos permitidos (Cursor cloud u Ollama). Si pides uno inválido → Auto y aviso. Se elige al abrir el hilo o en caliente.",go:"turno"},
  {id:"mAuto",k:"agent",c:8.6,r:5.0,t:"Auto",s:"[Cursor]",d:"Default. Cursor elige el modelo cloud del turno."},
  {id:"mOpus48",k:"agent",c:9.9,r:5.0,t:"Opus 4.8",s:"claude-opus-4-8-high",d:"Cursor cloud High. Elección explícita en /ca_model o al abrir hilo."},
@@ -277,7 +277,7 @@ nodes:[
  {id:"luzero",k:"host",c:15.9,r:3.4,t:"lu-zero",s:"casa · 24 proy",d:"Maestro home: Tor, Serra, LLJA, Helio3 webs, vault, MMS, Octopus, Fleet-CVE, Archify, cdmon-dns, howtohome/cmdip, ops. (Integración Google → región Google Luipy, no es un hop de flota.)",go:"flota"},
  {id:"luone",k:"host",c:15.9,r:1.4,t:"lu-one",s:"MC vivo",d:"Withered Nexus (Paper), Jarvys (+ingame), mc-web (mc.ldeluipy.es), ops.",go:"flota"},
  {id:"luoracle",k:"host",c:15.9,r:5.4,t:"lu-oracle",s:"poca RAM",d:"VM Oracle Cloud (ldeluipy). Solo mantenimiento catalogado.",go:"flota"},
- {id:"home",k:"ext",c:15.9,r:7.2,t:"PC casa",s:"túnel SSH",d:"howtohome: portátil vía ssh home.",go:"flota"},
+ {id:"home",k:"ext",c:15.9,r:7.2,t:"PC casa",s:"túnel SSH",d:"howtohome: portátil vía ssh home. Única excepción a no-reboot: apagar/reiniciar solo con pedido explícito de Luipy (no homemac ni flota).",go:"flota"},
  {id:"exHelio",k:"data",c:14.5,r:8.0,t:"Helio-3",s:"lab · moon",d:"Ejemplo en casa: helio-3-the-lab y helio3-moon (Godot 4.7) en el PC vía túnel.",go:"flota"},
  {id:"a2",k:"host",c:17.9,r:0.4,t:"amvara2",s:"hub web",d:"amvara.de, econsultants, GitLab CE, HAProxy edge, Sentry, chrome-mcp (navegador preferido).",go:"flota"},
  {id:"a3",k:"host",c:17.9,r:1.8,t:"amvara3",s:"tracker",d:"Redmine 7 (redmine.amvara.de), HAProxy, DBs auxiliares, Keycloak KM0 (sso.km0digital.com).",go:"flota"},
@@ -290,16 +290,16 @@ nodes:[
  {id:"exPos",k:"data",c:19.5,r:7.4,t:"Satisfecho",s:"POS",d:"Ejemplo a9: Angular + FastAPI + Postgres + Redis + HAProxy.",go:"flota"},
  {id:"a10",k:"host",c:21.1,r:7.4,t:"amvara10",s:"KM0 stack",d:"km0-web (Astro), km0-mail (Mailcow+SOGo), km0-auth, OpenCloud+Collabora, sunday-updates, ops.",go:"flota"},
  {id:"browser",k:"step",c:19.9,r:0.4,t:"Navegador",s:"mcp→sel",d:"chrome-mcp en a2 primero; Selenium en a6 de reserva. Máx. 1 ventana / 2 pestañas.",go:"flota"},
- {id:"tracker",k:"step",c:19.9,r:1.8,t:"Notas RM",s:"MaestroBot",d:"API Redmine: ASD-STE100 + Textile collapse. Ultron es la referencia de API.",go:"cierre"},
+ {id:"tracker",k:"step",c:19.9,r:1.8,t:"Notas RM",s:"MaestroBot",d:"API Redmine: ASD-STE100 + Textile collapse. Si el proyecto trae redmine_project_identifier (CMDIP → dip-re), tickets nuevos ahí; sin time entries MaestroBot. Ultron = referencia API.",go:"cierre"},
  {id:"hangar",k:"step",c:22.7,r:7.4,t:"OpenCloud",s:"Maestro Space",d:"Cuenta maestro@km0digital.com. Carpetas human_input / maestro_input / others. WebDAV CLI.",go:"cachitos"},
 
  /* CMDIP */
- {id:"cmdip",k:"ext",c:21.1,r:6.0,t:"CMDIP",s:"Cognos",d:"Red corporativa vía VPN a8 → bastión. Solo auditoría por defecto.",go:"cmdip"},
+ {id:"cmdip",k:"ext",c:21.1,r:6.0,t:"CMDIP",s:"Cognos · dip-re",d:"Red corporativa vía VPN a8 → bastión. Solo auditoría por defecto. Trabajo facturable en Redmine dip-re (no amvara_internal).",go:"cmdip"},
  {id:"fw",k:"ext",c:22.7,r:6.0,t:"Bastión",s:"amvfirewall",d:"Salto 2. Usuario de solo lectura.",go:"cmdip"},
  {id:"cog",k:"ext",c:24.3,r:6.0,t:"Cognos",s:"audit",d:"cog01/02/b01 + lb01/02. Cambio = confirmación explícita.",go:"cmdip"},
 
  /* entrega · cierre */
- {id:"sanitize",k:"step",c:3.5,r:9.7,t:"Sanitize",s:"limpieza salida",d:"Antes de publicar: quita tokens/claves, adapta tablas al móvil Discord y trocea si el texto es largo. Luego reintenta el envío si hace falta.",go:"guts"},
+ {id:"sanitize",k:"step",c:3.5,r:9.7,t:"Sanitize",s:"limpieza salida",d:"Antes de publicar: quita tokens/claves, adapta tablas al móvil Discord y trocea. Luego publica: Done en el status + respuesta en mensaje nuevo.",go:"guts"},
  {id:"cierre",k:"step",c:1.0,r:11.0,t:"Cierre",s:"resumen · 1 nota · borra",d:"Cierra el hilo: resumen, exactamente 1 nota Redmine (salvo modos clean), limpia ficheros y borra el hilo. También borra schedules atados a ese thread_id.",go:"cierre"},
  {id:"ttl",k:"step",c:2.8,r:11.0,t:"TTL·purga",s:"7d · 72h",d:"Hilo sin actividad ≥7 días → cierre automático (si Cursor no tiene cuota, el barrido para). Adjuntos/outbound viejos (>72h) se borran.",go:"cierre"},
  {id:"restart",k:"fallback",c:4.6,r:11.0,t:"Reinicio",s:"solo Luipy · guardia",d:"Reinicia el bot solo si no hay agentes a medias (salvo force). El agente nunca se reinicia a sí mismo: deja una marca y espera al operador.",go:"cierre"},
@@ -331,7 +331,7 @@ nodes:[
  {id:"cmdModel",k:"decision",c:3.9,r:16.1,t:"/ca_model",s:"whitelist",d:"Elige Auto / Opus 4.8 / Opus 5.5 / gemma4 / qwen para el hilo."},
  {id:"cmdUsage",k:"data",c:5.1,r:16.1,t:"/ca_usage",s:"consumo",d:"Muestra consumo Cursor (sin gastar agente)."},
  {id:"cmdDeb",k:"agent",c:6.3,r:16.1,t:"/debate",s:"solo slash",d:"Solo slash en hilo persistente (NL OFF). Brief EN → peer gpt-5.6-sol."},
- {id:"cmdStop",k:"user",c:7.5,r:16.1,t:"/stop_ca",s:"corta",d:"Detiene el agente del hilo/canal en curso."},
+ {id:"cmdStop",k:"user",c:7.5,r:16.1,t:"/stop_ca",s:"corta + limpia cola",d:"Abort del resume de este hilo/canal y vacía su FIFO (como Stop en Busy). Distinto de Run next (deja cola) y de Cancel (un ítem)."},
  {id:"cmdEnd",k:"step",c:8.7,r:16.1,t:"/thread_end",s:"cierra",d:"Resumen + 1 nota RM + limpia schedules del hilo. Opciones clean Yes/Super/Ultra."},
  {id:"cmdDocEnd",k:"step",c:9.5,r:17.3,t:"/doc_and_thread_end",s:"doc→cierra",d:"Dentro del hilo: resume de comprobación doc/estado en Redmine y luego cierra como /thread_end clean:Yes (resumen LLM, sin nota Redmine de cierre).",go:"cierre"},
  {id:"cmdSched",k:"data",c:7.5,r:17.3,t:"/schedule",code:"ScheduleStore",s:"UTC · durable",d:"list/add/pause/resume/remove/run/next. Registry en disco; ticker del daemon. No es Sentinel /loop.",go:"guts"},
@@ -358,9 +358,9 @@ nodes:[
  {id:"skSent",k:"data",c:24.4,r:10.55,t:"Sentinel",s:"FEAT desk",d:"Investiga y escribe FEATs, monitor ~15m, mantiene el loop. Distinto del skill autoagents casual y de Schedules del bot."},
  {id:"skWeek",k:"data",c:20.8,r:11.75,t:"Weekly",s:"horas RM",d:"Backfill horas Yoel desde transcripts. No es MaestroBot time API."},
  {id:"skOct",k:"data",c:22.0,r:11.75,t:"Octopus",s:"outreach",d:"También en grupo tools. Agenda Helio-3 (Mad Octopus + creators). Envío solo vía MMS si Luipy lo pide."},
- {id:"skRed",k:"data",c:23.2,r:11.75,t:"redmine-notes",s:"journals",d:"Notas de journal: ASD-STE100 EN + Textile collapse vía MaestroBot. Producto Maestro → #8066."},
+ {id:"skRed",k:"data",c:23.2,r:11.75,t:"redmine-notes",s:"journals · dip-re",d:"Journals ASD-STE100 EN + Textile collapse (MaestroBot). Producto → #8066. Si el catálogo trae redmine_project_identifier (CMDIP → dip-re): tickets nuevos ahí, nunca amvara_internal; sin time entries MaestroBot."},
  {id:"skBrowse",k:"data",c:24.4,r:11.75,t:"browser-tools",s:"chrome-mcp",d:"chrome-mcp (a2) primero; Selenium (a6) reserva."},
- {id:"skCmdip",k:"data",c:25.8,r:10.55,t:"howtocmdip",s:"Cognos",d:"Pack + scripts hacia CMDIP vía VPN a8. Auditoría por defecto; mutación = confirmación."},
+ {id:"skCmdip",k:"data",c:25.8,r:10.55,t:"howtocmdip",s:"Cognos · dip-re",d:"Pack + scripts vía VPN a8. Auditoría por defecto; mutación = confirmación. Tickets nuevos en proyecto Redmine dip-re (catalog redmine_project_identifier); hub #8421; sin horas MaestroBot."},
  {id:"skCdmon",k:"data",c:25.8,r:11.75,t:"cdmon-dns",s:"2 cuentas · no mezclar",d:"config/dns: cdmon-1=Luipy, cdmon-2=AMVARA (aliases luipy/amvara). Nunca mezclar. joker soft-deleted (accounts --all). Dry-run primero; no spamear la API."},
  {id:"skSched",k:"data",c:27.2,r:11.75,t:"schedules",s:"ticker bot",d:"Recordatorios/watches durables (#8524). CLI maestro_schedule.py; registry se recarga cada tick; discord_post admite --guild-id. No Sentinel /loop."},
  {id:"skAa",k:"data",c:27.2,r:10.55,t:"autoagents",s:"skill ops",d:"Skill casual: crear NEW + health del loop. Ver bloque Autoagents abajo."},
@@ -396,7 +396,7 @@ nodes:[
 
  {id:"skPol",k:"data",c:26.0,r:16.15,t:"policy",s:"4 always-on",d:"Reglas siempre activas (también en el nodo Reglas del turno).",go:"cachitos"},
  {id:"skNoSec",k:"data",c:27.2,r:16.15,t:"no-secrets",s:"Discord",d:"Nunca tokens/claves/passwords a Discord."},
- {id:"skNoReb",k:"data",c:28.4,r:16.15,t:"no-reboot",s:"hosts",d:"Prohibido reboot/shutdown de hosts."},
+ {id:"skNoReb",k:"data",c:28.4,r:16.15,t:"no-reboot",s:"hosts · salvo home",d:"Prohibido reboot/shutdown de flota/cloud/Mac. Excepción: PC casa (ssh home) solo si Luipy lo pide explícito."},
  {id:"skProt",k:"data",c:27.2,r:17.35,t:"protect-data",s:"usuarios",d:"No borrar/wipe datos de usuario (OpenCloud, mailboxes…)."},
  {id:"skLang",k:"data",c:28.4,r:17.35,t:"reply-language",s:"idioma",d:"Responder en el idioma del operador (fallback Catalán si ambiguo)."},
 
@@ -515,7 +515,7 @@ nodes:[
  {id:"cachitos",k:"data",c:5,r:1,go:"cachitos",t:"Cachitos de contexto",s:"19 reglas · 45 skills · 60 CONTEXT",d:"Reglas siempre activas, skills que el agente solo lee si encajan, y un CONTEXT.md por proyecto. Nada se carga entero si no hace falta.",v:["19 reglas Maestro","45 skills","60 packs CONTEXT"],th:[2]},
  {id:"tools",k:"agent",c:6,r:1,go:"cachitos",t:"Herramientas",s:"Shell · SSH · navegador · scripts",d:"La única puerta para actuar. Todo lo que el agente toca fuera de su cabeza pasa por aquí: comandos, SSH a la flota, navegador real y scripts de Maestro (incl. maestro_schedule.py).",th:[3]},
  {id:"flota",k:"host",c:7,r:0,go:"flota",t:"Flota",s:"10 hosts, cada uno con su oficio",d:"lu-zero, lu-one, lu-oracle y amvara2 a amvara10. Navegador, Redmine, puente SSH, IA, OpenCloud, POS… Maestro sabe qué vive en cada uno.",th:[3]},
- {id:"cmdip",k:"ext",c:7,r:1,go:"cmdip",t:"CMDIP",s:"Cognos vía VPN de amvara8",d:"Red corporativa alcanzable solo a través de la VPN de amvara8 y un bastión. Por defecto, solo auditoría."},
+ {id:"cmdip",k:"ext",c:7,r:1,go:"cmdip",t:"CMDIP",s:"Cognos · dip-re",d:"Vía VPN de amvara8 y bastión. Auditoría por defecto. Tickets nuevos en dip-re (catalog redmine_project_identifier); sin horas MaestroBot."},
  {id:"aux",k:"ext",c:7,r:2,go:"cachitos",t:"Servicios",s:"Redmine · OpenCloud · mail · DNS · Google",d:"Servicios que ya existían. Maestro los usa con sus APIs y CLIs, sin reimplementarlos.",th:[1]},
  {id:"entrega",k:"step",c:5,r:3,go:"entrega",t:"Entrega",s:"reply_quality · sanitize · ficheros",d:"Laya revisa la respuesta, Maestro quita secretos, trocea para Discord, publica con reintentos y adjunta los ficheros que dejó el agente."},
  {id:"sched",k:"data",c:0,r:5,go:"guts",t:"Schedules",s:"ticker · registry",d:"Recordatorios y watches durables (#8524): data/schedules/registry.json + ticker ~60s en el daemon. Acciones sin Cursor o thread_prompt. No es cron ni Sentinel /loop.",th:[1]},
@@ -546,7 +546,7 @@ nodes:[
  {id:"human",k:"data",c:3,r:0,t:"Charla humana",code:"_touch_thread_activity",s:"no ejecuta, pero cuenta",d:"No se lanza nada, pero se apunta como actividad: así el hilo no se cierra por inactividad mientras la gente sigue hablando."},
  {id:"enrich",k:"step",c:4,r:1,t:"Adjuntos + mensaje citado",code:"_prepare_message_text",s:"ficheros · cita · embeds",d:"Descarga imágenes, PDF, ZIP, logs y texto a data/attachments/{hilo}/ y mete las rutas en el pedido. Si responde a otro mensaje, inyecta la cita (≤4000 car.) y embeds útiles (title/description/fields, p.ej. alertas CMDIP). Omite cards de preview web/URL unfurl; nunca inyecta imágenes de embed.",v:["reserva 512 MB","TTL adjuntos 72 h","cita ≤ 4000","embeds APP sí · preview web no"],fb:"Tipo no permitido o disco lleno: aviso «Attachment · …» y se sigue con el texto."},
  {id:"debateCue",k:"fallback",c:5,r:0,t:"/debate solo slash",code:"v0.6 · NL OFF",s:"no cue NL",go:"debate",d:"Desde v0.6 el debate ya no se dispara por frases NL («debate el plan…»). Solo el slash /debate dentro del hilo."},
- {id:"enqueue",k:"step",c:6,r:1,t:"Cola del hilo",code:"thread_queues.enqueue",s:"started · queued · full",go:"turno",d:"started: el turno corre ya. queued: responde «Busy · queued (#n)». full: «Queue full (máx. 5)». Hilos distintos no se esperan entre sí.",v:["máx. 5 en cola"]},
+ {id:"enqueue",k:"step",c:6,r:1,t:"Cola del hilo",code:"thread_queues.enqueue",s:"started · queued · full",go:"turno",d:"started: corre ya. queued: «Busy · queued (#n)» + botón Cancel (solo ese ítem). full: máx. 5. En Busy del hilo: Stop vs Run next. Hilos distintos en paralelo.",v:["máx. 5 en cola"]},
  {id:"addressed",k:"decision",c:3,r:3,t:"¿@Maestro en el canal?",code:"_message_addresses_bot",s:"mención + servidor home",d:"En el canal home también hace falta mención explícita. Además, el servidor debe ser uno de los homes configurados y el lenguaje natural debe estar activo."},
  {id:"fast",k:"decision",c:4,r:3,t:"¿Ruta rápida?",code:"try_fast_route",s:"ping · help · list sin IA",d:"Las palabras obvias (ping, help, list…) se resuelven sin ningún modelo. Un «/ca …» o «/ca_persist …» escrito a mano también se reconoce aquí."},
  {id:"laya",k:"laya",c:5,r:3,go:"laya",t:"Laya: modo de sesión",code:"_laya_check_harm",s:"¿/ca o /ca_persist?",d:"Laya vota si es una pregunta de un tiro (/ca) o un trabajo en hilo (/ca_persist). Si Laya dice persist pero el texto es una pregunta corta (estado de un ticket, una versión…), gana /ca. El filtro de daño está apagado.",v:[":11435 session_mode","conf mínima 0.30","harm OFF"]},
@@ -578,7 +578,7 @@ D.proyecto={name:"Resolver proyecto",short:"Proyecto",th:[3],
 intro:"Antes de lanzar un agente, Maestro decide DÓNDE trabajar. El catálogo es la fuente de verdad: 10 ficheros JSON, uno por host, con 63 proyectos. Laya propone, el texto puede corregirla y, si Laya cae, todo sigue funcionando. Solo ocurre al empezar: los follow-ups de un hilo ya tienen el proyecto atado.",
 nodes:[
  {id:"text",k:"user",c:0,r:2,t:"Texto del pedido",s:"ya con adjuntos y cita",d:"Se ejecuta en /ca y al abrir /ca_persist. Dentro de un hilo no se repite: el proyecto ya está guardado en la sesión."},
- {id:"catalog",k:"data",c:1,r:0,t:"Catálogo",code:"catalog/hosts/*.json",s:"10 hosts · 63 proyectos",d:"Un JSON por host. Cada proyecto: id, alias, host, path, ssh_alias, context_rel, redmine_doc_issue_id y autoagents. No se versiona: vive solo en lu-zero.",v:["10 hosts","63 proyectos","host-local"],th:[1]},
+ {id:"catalog",k:"data",c:1,r:0,t:"Catálogo",code:"catalog/hosts/*.json",s:"10 hosts · 63 proyectos",d:"Un JSON por host. Cada proyecto: id, alias, host, path, ssh_alias, context_rel, redmine_doc_issue_id, autoagents; opcional redmine_project_identifier (p.ej. howtocmdip → dip-re). No se versiona: vive en lu-zero.",v:["10 hosts","63 proyectos","host-local"],th:[1]},
  {id:"cands",k:"step",c:1,r:2,t:"Candidatos",code:"candidates_for_text",s:"lista corta puntuada",d:"Puntúa cada proyecto contra el texto (id, alias, dominio, resumen) y saca una lista corta para enseñársela a Laya."},
  {id:"force",k:"step",c:2,r:2,t:"Pistas fuertes",code:"strong_text_project_match",s:"alias claro · #ticket",d:"Un alias o dominio nombrado claramente es una pista fuerte. «#7913» o «ticket 7913» sin otro proyecto nombrado apunta a redmine (redmine_ticket_project_hint)."},
  {id:"layaCat",k:"laya",c:3,r:2,go:"laya",t:"Laya catalog_project",code:"laya.catalog_project",s:"elige id o none",d:"Un modelo fine-tune en amvara8 elige un project_id de la lista corta, o none.",v:[":11437","conf mínima 0.45"]},
@@ -622,7 +622,7 @@ nodes:[
  {id:"home",k:"data",c:5.0,r:0.3,t:"Canal home",code:"_get_thread_home_channel",s:"padre",d:"Canal ancla del servidor donde cuelgan los hilos."},
  {id:"thread",k:"step",c:5.0,r:1.2,t:"create_thread",code:"create_thread · _thread_name",s:"hilo Discord",d:"Mensaje ancla + hilo. Título v0.6.20: etiqueta · scope · sello. Scope = catalog thread_host_label (p.ej. AMVARA, SKILLs) o host; unbound/none → ????. Sello = 8 hex del chatId (mismo que Redmine). SSH host no cambia.",v:["scope ≠ SSH host","sello = 8 hex"]},
  {id:"att",k:"step",c:5.0,r:2.4,t:"Adjuntos",code:"thread_attachments_dir",s:"data/attachments/{hilo}",d:"Ficheros del primer mensaje → carpeta del hilo."},
- {id:"welcome",k:"step",c:3.8,r:2.4,t:"Bienvenida",s:"howto en el hilo",d:"Proyecto, host, modelo, @Maestro, /ca_model, /stop_ca, /thread_end, idle 7d. Luego repite el pedido."},
+ {id:"welcome",k:"step",c:3.8,r:2.4,t:"Bienvenida",s:"howto en el hilo",d:"Proyecto, host, modelo, @Maestro, /ca_model, Stop/Run next/Cancel, /stop_ca, /thread_end, idle 7d. Luego repite el pedido."},
  {id:"first",k:"step",c:2.6,r:2.4,go:"turno",t:"enqueue 1º",code:"thread_queues.enqueue",s:"arranca turno",d:"Primer mensaje a la cola FIFO del hilo → diagrama Turno."},
 
  /* store */
@@ -636,7 +636,7 @@ nodes:[
  {id:"msg",k:"user",c:0.2,r:4.5,t:"@Maestro en hilo",s:"mensaje nuevo",d:"Mensaje en un hilo con sesión active. No vuelve a Laya de modo/proyecto: ya está atado."},
  {id:"lookup",k:"step",c:1.6,r:4.5,t:"Lookup",code:"get_active(thread.id)",s:"lee el JSON",d:"SessionStore carga sessions.json → SessionRecord del hilo. Si no hay active → no es follow-up persist."},
  {id:"resume",k:"agent",c:3.2,r:4.5,t:"--resume chatId",code:"call_cursor_agent_session",s:"reanuda Cursor",d:"Pasa resume_chat_id=rec.cursor_chat_id. cursor-agent continúa el MISMO chat. Historial lo guarda Cursor.",v:["sin nuevo chat"],th:[2]},
- {id:"queue",k:"data",c:4.8,r:4.5,t:"Cola del hilo",code:"ThreadQueueManager",s:"FIFO · 1 worker",d:"Un worker por thread_id. Máx. 5 en cola. Otros hilos en paralelo."},
+ {id:"queue",k:"data",c:4.8,r:4.5,t:"Cola del hilo",code:"ThreadQueueManager",s:"FIFO · Stop/Run next",d:"Un worker por thread_id, máx. 5. Controles v0.6.22: Stop limpia, Run next conserva, Cancel por ítem."},
  {id:"run",k:"agent",c:6.2,r:4.5,go:"turno",t:"Turno",s:"inject + agent",d:"Reinyecta session context + CONTEXT.md y ejecuta el agente (diagrama Turno)."},
  {id:"touch",k:"step",c:1.6,r:6.0,t:"touch_activity",code:"sessions.touch_activity",s:"idle clock",d:"Al acabar la cola del hilo, actualiza last_activity_at (sweep idle 7d)."},
  {id:"noLaya",k:"laya",c:3.2,r:6.0,t:"Sin Laya entrada",s:"solo calidad out",d:"Follow-up no re-decide modo/proyecto. Laya solo puede actuar en la calidad de la respuesta (entrega)."},
@@ -668,12 +668,12 @@ tour:[
 D.turno={name:"Turno del agente",short:"Turno",th:[3],
 intro:"Un turno es una ejecución de cursor-agent en lu-zero. Aquí está casi toda la resiliencia: cola por hilo, latido de estado, muro blando con checkpoint, muro duro, botón Stop, menú de recuperación y alerta de cuota. Todas las cajas naranjas son caminos reales del código.",
 nodes:[
- {id:"queue",k:"data",c:0,r:2,t:"Cola FIFO del hilo",code:"ThreadQueueManager",s:"un worker por hilo",d:"Un worker por hilo. Si el hilo está ocupado, los mensajes esperan en orden. Hilos distintos corren en paralelo.",v:["máx. 5","started · queued · full"],th:[3]},
+ {id:"queue",k:"data",c:0,r:2,t:"Cola FIFO del hilo",code:"ThreadQueueManager",s:"un worker por hilo",d:"Si el hilo está ocupado, los mensajes esperan. Busy: Stop vacía / Run next conserva / Cancel quita un ack. Hilos distintos en paralelo.",v:["máx. 5","Stop · Run next · Cancel"],th:[3]},
  {id:"backend",k:"decision",c:1,r:2,t:"¿Cursor u Ollama?",code:"resolve_cursor_model",s:"elige el runner",d:"Modelo de Cursor → cursor-agent. Modelo de Ollama → agent-local contra el Ollama de amvara8."},
  {id:"tunnel",k:"fallback",c:1,r:4,t:"Túnel a Ollama",code:"ensure_ollama_reachable",s:"levanta el túnel SSH",d:"Si Ollama no responde, Maestro lanza el script de túnel SSH a amvara8 y vuelve a probar.",fb:"Sigue sin responder: «Ollama unavailable» y no se lanza el turno."},
  {id:"beat",k:"step",c:2,r:0,t:"Latido de estado",code:"StatusHeartbeat",s:"spinner + tiempo",d:"Cada 8 segundos edita el mensaje de estado (spinner, tiempo y fase) para que se vea que sigue trabajando.",v:["cada 8 s"]},
  {id:"inject",k:"step",c:2,r:2,t:"Inyección del turno",code:"_ca_session_context",s:"plantilla + contexto",d:"La plantilla ca-lu-zero.md va en el primer turno (o tras un reinicio). El session context va en CADA turno: usuario, host, idioma, no secretos, no borrar datos de usuario, carpeta outbound, hub de Redmine, autoagents y CONTEXT.md.",v:["CONTEXT ≤ 6000 car.","plantilla: 1er turno"],th:[2]},
- {id:"stop",k:"fallback",c:3,r:0,t:"Botón Stop / /stop_ca",code:"request_cancel · drop_pending",s:"solo este hilo",d:"Mata SOLO el proceso de este hilo y vacía su cola. El chat de Cursor se conserva, así que puedes seguir con otro mensaje. Otros hilos no se enteran."},
+ {id:"stop",k:"fallback",c:3,r:0,t:"Botón Stop / /stop_ca",code:"request_cancel · drop_pending",s:"solo este hilo",d:"v0.6.22: Stop en Busy = abort + vacía cola; Run next = abort y conserva pendientes; Cancel en ack queued = un ítem. /stop_ca = Stop (limpia cola). Chat Cursor intacto; otros hilos no se enteran."},
  {id:"run",k:"agent",c:3,r:2,t:"cursor-agent",code:"call_cursor_agent_session",s:"siempre en lu-zero",d:"cursor-agent --yolo --print --trust --model {id}, con --resume {chat} en sesiones y --mode ask si el mensaje incluye ASK MODE. Corre en su propio grupo de procesos y con MAESTRO_AGENT=1, que le impide reiniciar Maestro.",v:["ASK MODE = solo lectura","MAESTRO_AGENT=1"]},
  {id:"cach",k:"agent",c:3,r:4,go:"cachitos",t:"Dentro del agente",s:"reglas · skills · herramientas",d:"Lo que hace el agente durante el turno está en el diagrama «Cachitos»."},
  {id:"soft",k:"fallback",c:4,r:1,t:"Muro blando · 25 min",code:"SoftWallTimeout",s:"pausa + checkpoint",d:"Solo en sesiones persistentes. A los 25 minutos se para el agente y se reanuda el mismo chat con un prompt de checkpoint: revisa lo hecho, sigue o resume. En Discord: «Soft wall · checkpoint injected · queue kept». La cola se conserva.",v:["1500 s","máx. 2 checkpoints","cola intacta"]},
@@ -708,7 +708,7 @@ nodes:[
  {id:"mcp",k:"host",c:3,r:2,t:"Navegador real",code:"chrome-mcp · amvara2",s:"capturas, logins, UI",d:"chrome-mcp por CDP es el navegador preferido: capturas, logins y pruebas de interfaz reales.",fb:"Si chrome-mcp no basta: Selenium Chrome en amvara6."},
  {id:"scripts",k:"step",c:4,r:3.9,t:"Scripts de Maestro",code:"scripts/*",s:"CLIs ya preparadas",d:"opencloud_space.py, km0_mail_read.py, cdmon_dns.py, maestro_schedule.py, google_cloud.py · play · play_reporting · GSC · calendar · analytics · tag_manager, cmdip_ssh.sh… DNS config/dns/; Google secrets en data/secrets/google/.",th:[1]},
  {id:"outb",k:"data",c:2,r:4,go:"entrega",t:"Carpeta outbound",code:"data/outbound/{hilo}/",s:"ficheros para Discord",d:"Lo que el agente quiere enviar (PNG, PDF, HTML, ZIP…) lo deja aquí. Maestro lo adjunta al terminar el turno."},
- {id:"cmdip",k:"ext",c:4,r:0,go:"cmdip",t:"CMDIP",s:"vía VPN de amvara8",d:"Cognos corporativo a través de la VPN de amvara8 y el bastión. Solo auditoría por defecto."},
+ {id:"cmdip",k:"ext",c:4,r:0,go:"cmdip",t:"CMDIP",s:"vía VPN · dip-re",d:"Cognos vía VPN a8 + bastión. Auditoría por defecto. Redmine: dip-re para trabajo nuevo (no amvara_internal)."},
  {id:"flota",k:"host",c:4,r:1,go:"flota",t:"10 hosts",s:"cada uno con su oficio",d:"Ver el diagrama «Flota»."},
  {id:"selenium",k:"fallback",c:4,r:2,t:"Selenium · amvara6",code:"selenium-chrome",s:"navegador de reserva",d:"Chrome con Selenium y noVNC en amvara6, para cuando chrome-mcp no basta."},
  {id:"redmine",k:"ext",c:5,r:2.4,t:"Redmine (en sesión)",code:"skill redmine-notes",s:"1 nota si hay trabajo real",d:"Una nota de MaestroBot cuando hay trabajo material: inglés ASD-STE100, Textile y un collapse con el sello del chat. No es la nota de cierre (esa la pone el bot en /thread_end)."},
@@ -737,7 +737,7 @@ nodes:[
  {id:"san",k:"step",c:2,r:2,t:"Sanitizar",code:"sanitize_for_discord",s:"secretos fuera",d:"Tapa tokens de Discord, cabeceras Bearer, claves privadas SSH, líneas KEY=valor y los valores literales de los secretos del bot. Las tablas Markdown se reescriben en un formato que Discord sí muestra.",v:["[REDACTED]","tablas → bloque o lista"]},
  {id:"header",k:"step",c:3,r:0,t:"Cabecera",s:"trazabilidad",d:"Maestro /modo · host · proyecto · runner · modelo · ask · chat id · código de salida. Cada respuesta dice de dónde viene."},
  {id:"chunk",k:"step",c:3,r:2,t:"Trocear",code:"chunk_discord",s:"2000 caracteres",d:"Corta en mensajes de 2000 caracteres sin romper bloques de código: cierra el bloque en un mensaje y lo reabre en el siguiente.",v:["2000 car. por mensaje"]},
- {id:"pub",k:"step",c:4,r:2,t:"Publicar",code:"deliver_text",s:"edita el estado",d:"Sustituye el mensaje de estado por la respuesta.",fb:"Si la edición falla, reintenta con espera (0,4 s y 0,8 s) y, si no, envía un mensaje nuevo con aviso.",v:["backoff 0,4 s · 0,8 s"]},
+ {id:"pub",k:"step",c:4,r:2,t:"Publicar",code:"deliver_text",s:"Done + msg nuevo",d:"v0.6.24: el Busy/status se edita a una línea Done (elapsed + stamp). La respuesta del agente va siempre en un mensaje nuevo (troceado). Outbound se adjunta ahí.",fb:"Si falla el envío, reintenta con espera (0,4 s y 0,8 s).",v:["Done · stamp","reply = new msg"]},
  {id:"stuck",k:"fallback",c:4,r:4,t:"¿Sigue el spinner?",code:"status_looks_stuck",s:"relee el mensaje",d:"En hilos, tras publicar se vuelve a leer el mensaje. Si aún muestra el latido, se reintenta. Así no se pierde una respuesta detrás del spinner."},
  {id:"outb",k:"step",c:5,r:2,t:"Adjuntar ficheros",code:"collect_outbound_files",s:"lotes de 10 · 24 MB",d:"Junta los ficheros de data/outbound/{hilo}/ y las rutas listadas en «### Outbound files». Los envía en lotes y aparta los enviados para no repetirlos.",v:["10 por mensaje","24 MB por fichero"],fb:"Sin permiso o demasiado grande: «Attachment failed»."},
  {id:"touch",k:"data",c:6,r:2,t:"Actividad",code:"touch_activity",s:"reloj del TTL",d:"Actualiza last_activity_at del hilo: es el reloj del cierre por inactividad."},
@@ -826,7 +826,7 @@ nodes:[
  {id:"a8",k:"host",c:3,r:AR[4],t:"amvara8 · IA + VPN",s:"Laya · Ollama · VPN",d:"Laya (ollaya y sidecars), Ollama, amvara-ai (solo inspección), alh y la VPN (OpenVPN + WireGuard) hacia CMDIP.",v:["6 proyectos"]},
  {id:"a9",k:"host",c:3,r:AR[5],t:"amvara9 · POS",s:"Satisfecho POS",d:"Satisfecho POS: Angular, FastAPI y Postgres.",v:["2 proyectos"]},
  {id:"a10",k:"host",c:3,r:AR[6],t:"amvara10 · KM0",s:"OpenCloud · mail · web",d:"KM0 web, mail y auth, OpenCloud (el hangar de Maestro) y sunday-updates.",v:["6 proyectos"]},
- {id:"cmdip",k:"ext",c:5,r:AR[4],go:"cmdip",t:"CMDIP",s:"Cognos · solo auditoría",d:"No es un host del catálogo: se llega a través de la VPN de amvara8."},
+ {id:"cmdip",k:"ext",c:5,r:AR[4],go:"cmdip",t:"CMDIP",s:"Cognos · dip-re",d:"No es host del catálogo: VPN de amvara8. Tickets facturables en dip-re."},
  {id:"browser",k:"step",c:5,r:AR[0],t:"Navegador",s:"chrome-mcp → Selenium",d:"Oficio repartido: chrome-mcp en amvara2 primero, Selenium en amvara6 si hace falta."},
  {id:"hangar",k:"step",c:5,r:AR[6],t:"Hangar + correo",s:"OpenCloud · KM0 mail",d:"Ficheros que sobreviven a Discord y buzones KM0, ambos en amvara10."},
  {id:"tracker",k:"step",c:5,r:AR[1],t:"Trazabilidad",s:"notas Redmine",d:"Las notas de MaestroBot (en sesión y de cierre) acaban en el Redmine de amvara3."},
@@ -842,7 +842,7 @@ tour:["agent>luzero","luzero>luone","luzero>luoracle","luzero>home","luzero>a2",
 
 /* ───────────────────────── 10 · CMDIP ───────────────────────── */
 D.cmdip={name:"CMDIP: llegar a Cognos",short:"CMDIP",th:[3],
-intro:"CMDIP es una red corporativa (Cognos) que no está en la flota. Maestro llega con un pack de contexto y unos scripts, saltando por la VPN de amvara8 y un bastión. La postura por defecto es solo lectura: cualquier cambio necesita confirmación explícita.",
+intro:"CMDIP es una red corporativa (Cognos) que no está en la flota. Maestro llega con pack + scripts vía VPN de amvara8 y un bastión. Solo lectura por defecto. Trabajo facturable: Redmine dip-re (catalog redmine_project_identifier); hub #8421; nunca amvara_internal ni horas MaestroBot.",
 nodes:[
  {id:"agent",k:"agent",c:0,r:2,t:"cursor-agent",s:"en lu-zero",d:"El agente del turno, con el proyecto howtocmdip atado (o por alias fuerte: «Cognos», «CMDIP»)."},
  {id:"pack",k:"data",c:1,r:2,t:"Pack howtocmdip",code:"skill + CONTEXT.md",s:"cómo llegar y qué no tocar",d:"Skill y contexto en lu-zero: hosts, rutas, postura de auditoría. No es un host normal del catálogo.",th:[2]},
@@ -924,8 +924,8 @@ nodes:[
 
  /* cola · turno */
  {id:"gQueue",k:"data",c:6.7,r:0.4,t:"Cola por hilo",code:"thread_queue.py",s:"FIFO",d:"Un worker por hilo, mensajes en orden, máx. 5 esperando. Otros hilos en paralelo.",go:"turno",th:[3]},
- {id:"gBusy",k:"decision",c:8.3,r:0.4,t:"¿Ocupado?",s:"espera o corre",d:"Si el hilo ya tiene agente, el mensaje espera en cola. Si la cola está llena (5), se rechaza."},
- {id:"gDrop",k:"fallback",c:9.8,r:0.4,t:"Vaciar cola",code:"drop_pending",s:"Stop",d:"Stop corta solo este hilo y tira los mensajes pendientes. Otros hilos siguen."},
+ {id:"gBusy",k:"decision",c:8.3,r:0.4,t:"¿Ocupado?",s:"espera o corre",d:"Si hay agente, el mensaje espera (ack + Cancel). Cola llena (5) → rechazo. En el Busy del resume: Stop limpia FIFO; Run next la deja."},
+ {id:"gDrop",k:"fallback",c:9.8,r:0.4,t:"Vaciar cola",code:"drop_pending",s:"Stop · no Run next",d:"Stop / /stop_ca: abort + drop_pending (tira FIFO). Run next aborta sin vaciar. Cancel quita un queued. Otros hilos siguen."},
  {id:"gSoft",k:"fallback",c:6.7,r:1.8,t:"Muro blando 25m",code:"SoftWallTimeout",s:"checkpoint",d:"Solo en hilos: a los 25 min pausa, pide un checkpoint y sigue el mismo chat. Cola intacta. Máx. 2.",go:"turno"},
  {id:"gHard",k:"fallback",c:8.3,r:1.8,t:"Muro duro 60m",s:"tope",d:"A la hora corta el turno y vacía la cola. Ofrece reintentar, nuevo chat o cerrar."},
  {id:"gFail",k:"fallback",c:9.8,r:1.8,t:"Menú recuperación",s:"3 botones",d:"Tras error o timeout: reencolar el último texto, abrir chat nuevo en el mismo hilo, o cerrar."},
@@ -935,7 +935,7 @@ nodes:[
  {id:"gAttOut",k:"data",c:1.8,r:4.2,t:"outbound/",code:"data/outbound/{hilo}",s:"sale",d:"El agente deja PNG/PDF/HTML/… Maestro adjunta al publicar. Sin secretos.",go:"entrega",th:[2]},
  {id:"gSan",k:"step",c:3.4,r:4.2,t:"Sanitize",code:"sanitize_for_discord",s:"limpieza salida",d:"Quita tokens/claves y adapta tablas al móvil Discord antes de publicar.",go:"entrega"},
  {id:"gChunk",k:"step",c:4.6,r:4.2,t:"Troceo",code:"chunk_discord",s:"≤2000",d:"Parte textos largos para Discord. Si hay bloques de código, los cierra y reabre entre trozos."},
- {id:"gPub",k:"step",c:1.8,r:5.6,t:"Publicar",s:"reintentos",d:"Envía chunks + adjunta outbound. Laya calidad puede pedir rewrite (fail-open)."},
+ {id:"gPub",k:"step",c:1.8,r:5.6,t:"Publicar",s:"Done + mensaje nuevo",d:"v0.6.24: el Busy/status pasa a una línea Done (elapsed + stamp); la respuesta del agente es siempre un mensaje nuevo (troceado). Outbound adjunto. Laya calidad puede pedir rewrite (fail-open)."},
  {id:"gPurge",k:"step",c:3.4,r:5.6,t:"Purga 72h",code:"purge_thread_*",s:"adjuntos",d:"Limpieza de attachments/outbound viejos tras cierre / TTL."},
 
  /* inyección · modelos */

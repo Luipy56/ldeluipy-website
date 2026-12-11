@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Maestro · cómo funciona por dentro</title>
+<link rel="icon" href="/maestro/maestro.png" type="image/png">
+<link rel="apple-touch-icon" href="/maestro/maestro.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#0c0f14;--panel:#141a22;--panel2:#0c0f14;--line:#2a3340;--text:#e8eef5;--muted:#8b9bb0;
+  --c-user:#5b9fd4;--c-orch:#7dd3a8;--c-compute:#c4a5f5;--c-embed:#f0c674;
+  --c-vector:#f0a070;--c-seed:#9aa5b5;--c-ext:#e88;--c-host:#6ec6ff;--accent:#7dd3a8;
+  --k-user:var(--c-user);--k-step:var(--c-orch);--k-decision:var(--c-seed);--k-fallback:var(--c-vector);
+  --k-agent:var(--c-compute);--k-laya:var(--c-seed);--k-data:var(--c-embed);--k-ext:var(--c-ext);--k-host:var(--c-host);
+  --font:ui-sans-serif,system-ui,"Segoe UI",sans-serif;--mono:ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
+body{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header{display:flex;gap:.9rem;align-items:center;padding:.5rem .9rem;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.brand h1{margin:0;font-size:1rem;letter-spacing:.01em}
+.brand .sub{font-size:.68rem;color:var(--muted);margin-top:.1rem}
+.tabs{display:flex;gap:.28rem;flex-wrap:wrap;flex:1}
+button{background:#18202a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:.3rem .55rem;cursor:pointer;font:inherit;font-size:.7rem}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.tabs button.active{background:#16261f;border-color:var(--accent);color:var(--accent)}
+.tabs button .n{font-family:var(--mono);opacity:.6;margin-right:.25rem}
+main{display:grid;grid-template-columns:1fr 400px;min-height:0}
+body.panel-off main{grid-template-columns:1fr}
+body.panel-off aside{display:none}
+.wrap{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse at 15% 20%,#13201a 0%,transparent 45%),
+  radial-gradient(ellipse at 85% 80%,#141a29 0%,transparent 45%),var(--bg)}
+.wrap{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.wrap *{user-select:none;-webkit-user-select:none}
+.wrap.panning{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;width:1420px;height:800px;transform-origin:0 0}
+.rg{position:absolute;border:1px dashed #2c3a4a;border-radius:14px;z-index:0;pointer-events:none}
+.rg span{position:absolute;top:-.6rem;left:.7rem;background:var(--bg);padding:0 .4rem;font:600 .62rem var(--mono);color:#6b7c92;letter-spacing:.04em}
+.node{position:absolute;min-width:118px;max-width:148px;width:146px;padding:.42rem .5rem;border-radius:8px;border:1px solid var(--line);background:#10161e;cursor:pointer;z-index:2;transition:opacity .22s,box-shadow .22s,transform .22s}
+.node:hover{background:#121820}
+.node .role{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.node .lbl{font-size:.78rem;font-weight:600;margin-top:.08rem;line-height:1.18}
+.node .tech{font-size:.62rem;color:var(--muted);margin-top:.12rem;font-family:var(--mono);line-height:1.25;word-break:break-word}
+.node .go{margin-top:.28rem;font:700 .55rem var(--mono);color:var(--accent);letter-spacing:.02em}
+.node.k-fallback{border-style:dashed}
+.node.compact .tech{display:none}
+.node.tiny{min-width:86px;max-width:104px;width:100px;padding:.28rem .34rem;border-radius:6px}
+.node.tiny .role{font-size:.48rem}
+.node.tiny .lbl{font-size:.66rem;margin-top:.04rem}
+.node.tiny .tech{font-size:.5rem;margin-top:.06rem}
+.node.tiny .go{font-size:.48rem;margin-top:.16rem}
+.el.tiny{font-size:.48rem;padding:.1rem .26rem}
+.zoombox{display:flex;gap:.25rem;align-items:center}
+.zoombox .zval{font:600 .62rem var(--mono);color:var(--muted);min-width:2.6rem;text-align:center}
+.node.dim{opacity:.22}
+.node.seen{opacity:.72}
+.node.near{opacity:.9}
+.node.from{opacity:1}
+.node.on{opacity:1;box-shadow:0 0 0 2px var(--kc,var(--accent)),0 0 18px color-mix(in srgb,var(--kc,var(--accent)) 40%,transparent);transform:translateY(-1px);z-index:4}
+.node[data-role=user]{--kc:var(--c-user);border-color:var(--c-user)}.node[data-role=orch]{--kc:var(--c-orch);border-color:var(--c-orch)}
+.node[data-role=compute]{--kc:var(--c-compute);border-color:var(--c-compute)}.node[data-role=embed]{--kc:var(--c-embed);border-color:var(--c-embed)}
+.node[data-role=vector]{--kc:var(--c-vector);border-color:var(--c-vector)}.node[data-role=seed]{--kc:var(--c-seed);border-color:var(--c-seed)}
+.node[data-role=ext]{--kc:var(--c-ext);border-color:var(--c-ext)}.node[data-role=host]{--kc:var(--c-host);border-color:var(--c-host)}
+svg#wires{position:absolute;left:0;top:0;z-index:1;overflow:visible}
+.w{fill:none;stroke:#46566a;stroke-width:1.6;opacity:.6;transition:opacity .3s,stroke .3s}
+.w.fb{stroke:#9c6c48;stroke-dasharray:6 4}
+.w.alt{stroke-dasharray:2 4}
+.w.dim{opacity:.12}
+.w.seen{opacity:.55}
+.w.near{opacity:.85}
+.w.on{stroke:var(--accent);stroke-width:2.6;opacity:1}
+.w.fb.on{stroke:var(--k-fallback)}
+.el{position:absolute;transform:translate(-50%,-50%);font:700 .56rem/1 var(--mono);padding:.16rem .34rem;border-radius:4px;background:#0b0e13;border:1px solid #2b3747;color:#9fb0c4;z-index:3;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.el.fb{color:#f0a070;border-color:#5a3e28}
+.el.dim{opacity:.15}.el.seen{opacity:.7}
+.el.on{color:#0b0e13;background:var(--accent);border-color:var(--accent)}
+.el.fb.on{background:var(--k-fallback);border-color:var(--k-fallback)}
+.pkt{fill:var(--accent);filter:drop-shadow(0 0 6px #7dd3a8)}
+.pkt.fb{fill:var(--k-fallback);filter:drop-shadow(0 0 6px #f0a070)}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:1rem 1rem 1.4rem}
+.crumb{font:600 .62rem var(--mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.pill{display:inline-block;margin-top:.6rem;font:700 .58rem/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--kc);border:1px solid var(--kc);border-radius:999px;padding:.2rem .45rem}
+aside h2{margin:.45rem 0 .3rem;font-size:1.08rem;line-height:1.25}
+.code{font:.66rem/1.4 var(--mono);color:#a7c3e0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.35rem .5rem;margin:.35rem 0 .1rem;word-break:break-word}
+.desc{font-size:.84rem;line-height:1.55;color:#d3dbe6;margin:.55rem 0}
+.note{font-size:.78rem;line-height:1.5;color:#bfe9d4;background:#10201a;border-left:3px solid var(--accent);padding:.45rem .6rem;border-radius:0 6px 6px 0;margin:.5rem 0}
+.vals{display:flex;flex-wrap:wrap;gap:.3rem;margin:.55rem 0}
+.vals span{font:600 .64rem/1 var(--mono);padding:.26rem .45rem;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:#c7d3e0}
+.fbx{font-size:.78rem;line-height:1.5;color:#f3d2bb;background:#1d140d;border:1px dashed #6a4628;border-radius:7px;padding:.45rem .6rem;margin:.55rem 0}
+.fbx b{display:block;font:700 .6rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--k-fallback);margin-bottom:.2rem}
+.th{font-size:.74rem;color:#d7dfeb;border-left:3px solid #c4a5f5;background:#16131f;padding:.38rem .55rem;margin:.4rem 0;border-radius:0 6px 6px 0}
+.th b{color:#c4a5f5;font-family:var(--mono);font-size:.64rem}
+.gobtn{margin-top:.6rem;width:100%;text-align:left;padding:.5rem .6rem;font-size:.76rem;border-color:#2f5a47;color:var(--accent);background:#10201a}
+.intro p{font-size:.86rem;line-height:1.6;color:#d3dbe6}
+.stats{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+.stats span{font:600 .66rem var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem;color:#c7d3e0}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:.25rem .6rem;margin:.7rem 0;font-size:.7rem;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.35rem;vertical-align:-1px;background:var(--kc)}
+.hint{font-size:.72rem;color:var(--muted);margin-top:.8rem;line-height:1.5}
+.tourlist{margin-top:1rem;border-top:1px solid var(--line);padding-top:.6rem}
+.tourlist h3{margin:0 0 .35rem;font:700 .6rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.tourlist ol{margin:0;padding-left:1.4rem;font-size:.72rem;line-height:1.6;color:var(--muted)}
+.tourlist li{cursor:pointer}
+.tourlist li:hover{color:var(--text)}
+.tourlist li.cur{color:var(--accent);font-weight:650}
+.tourlist li.done{color:#b7c4d4}
+.tourlist li.fbi::marker{color:var(--k-fallback)}
+.endbox h3{font-size:.9rem;margin:.9rem 0 .25rem;color:#c4a5f5}
+.endbox p{font-size:.8rem;line-height:1.55;color:#d3dbe6;margin:.2rem 0}
+footer{display:flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-top:1px solid var(--line);background:var(--panel)}
+.progress{flex:1;height:4px;background:#1a222d;border-radius:2px;overflow:hidden}
+.progress>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.stat{font:600 .68rem var(--mono);color:var(--muted);min-width:4.5rem;text-align:right}
+.keys{font-size:.62rem;color:#5f6f84}
+@media(max-width:1050px){
+  body{overflow:auto}
+  main{grid-template-columns:1fr;grid-template-rows:58vh auto}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  body.panel-off main{grid-template-rows:1fr}
+  .keys{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Maestro · cómo funciona por dentro</h1>
+    <div class="sub">All-in + Básico + detalle · visualización de funciones de Maestro · v0.6.20</div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <div class="wrap" id="wrap"><div id="stage"></div></div>
+  <aside id="panel"></aside>
+</main>
+<footer>
+  <button id="bPrev" title="Anterior (←)">◀</button>
+  <button id="bPlay" title="Reproducir">Play</button>
+  <button id="bNext" title="Siguiente (→ / espacio)">▶</button>
+  <button id="bAll" title="Volver a la vista completa">Vista completa</button>
+  <div class="progress"><i id="pbar"></i></div>
+  <span class="stat" id="pstat">0 / 0</span>
+  <span class="keys">← → espacio · 0-9 diagramas · rueda zoom · arrastrar · P panel · F</span>
+  <span class="zoombox">
+    <button id="bZoomOut" title="Alejar (−)">−</button>
+    <span class="zval" id="zlab">100%</span>
+    <button id="bZoomIn" title="Acercar (+)">+</button>
+    <button id="bZoomReset" title="Encajar (Home)">⌂</button>
+  </span>
+  <button id="bPanel" title="Mostrar / ocultar panel (P)">Panel</button>
+  <button id="bFs" title="Pantalla completa (F)">F</button>
+</footer>
+<script>
+/* Fuente: /root/bots/maestro (bot.py, laya.py, cursor_agent.py, catalog.py, sessions.py, thread_queue.py,
+   sanitize.py, outbound.py, attachments.py, discord_delivery.py, redmine_notes.py, debate.py,
+   restart_guard.py, token_alert.py, settings.py, config.json, catalog/hosts/*.json, scripts/*). */
+
+const KIND={user:"operador",step:"orquestación",decision:"decisión",fallback:"fallback",
+  agent:"ejecución",laya:"inyección / Laya",data:"catálogo / memoria",ext:"externo",host:"host flota"};
+const ROLE={user:"user",step:"orch",decision:"seed",fallback:"vector",agent:"compute",laya:"seed",data:"embed",ext:"ext",host:"host"};
+const ROLE_LBL={user:"operador",orch:"orquestación",compute:"ejecución",embed:"catálogo",vector:"fallback",seed:"decisión / Laya",ext:"externo",host:"host flota"};
+const THESES={
+  1:"Maestro no es nada nuevo: son piezas que ya existían, bien unidas.",
+  2:"Memoria, skills y herramientas están a cachitos y se inyectan solo cuando tocan.",
+  3:"Las tareas también van a cachitos y se delegan al sitio correcto."
+};
+
+const D={};
+
+/* ───────────────────────── ★ BÁSICO ───────────────────────── */
+D.basico={name:"★ Flujo básico",short:"Básico",th:[1,2,3],
+W:1600,H:720,
+intro:"Espina: Luipy → Discord → Maestro (+ Schedules) → cursor-agent → lu-zero → Flota. Laya (1 nodo) encima de Maestro; Catálogo (1 nodo) + Inyección a la derecha. Sin despiece: eso va en All-in. Sin flota parecería que Maestro no actúa en ningún sitio.",
+nodes:[
+ {id:"luipy",k:"user",c:0,r:2.0,t:"Luipy",s:"operador · allowlist",d:"El operador escribe en Discord: slash, @Maestro o un follow-up en el hilo."},
+ {id:"discord",k:"ext",c:1.3,r:2.0,t:"Discord",s:"slash · @Maestro · hilos",d:"Discord solo transporta. Texto y ficheros entran y salen por aquí; el nodo de abajo es el hangar de ficheros.",go:"entrada"},
+ {id:"att",k:"data",c:1.3,r:3.25,t:"Adjuntos",s:"attachments · outbound",d:"Un solo hangar bajo Discord. Entrada: el operario adjunta → Maestro guarda en data/attachments/{hilo}/ y mete las rutas en el pedido. Salida: el agente deja ficheros en data/outbound/{hilo}/ → Maestro los adjunta al publicar. Tipo no permitido / demasiado grande: aviso y se sigue.",go:"entrega"},
+ {id:"maestro",k:"step",c:3.0,r:2.0,t:"Maestro",s:"daemon · orquestador",d:"Centro de la espina: proceso systemd siempre vivo en lu-zero (maestro.service). Sube a Laya o al Fallback; el catálogo vive a la derecha. Distinto del cursor-agent (efímero). Debajo: schedules del propio daemon.",go:"entrada"},
+ {id:"sched",k:"data",c:3.0,r:3.45,t:"Schedules",s:"ticker · UTC · durable",d:"Recordatorios/watches en el daemon (~60s), no en el agent. registry.json + /schedule · NL. Acciones: discord_post, redmine_note, script, thread_prompt. Detalle en All-in / Guts.",go:"guts",th:[1]},
+ {id:"laya",k:"laya",c:3.0,r:0.15,t:"Laya",s:"amvara8 · decide",d:"Encima de Maestro. Un decisor (choice + confidence): harm, modo, proyecto, calidad. No ejecuta. El despiece de cada gate está en All-in / diagrama Laya.",go:"laya",th:[1]},
+ {id:"fb",k:"fallback",c:1.5,r:0.15,t:"Fallback",s:"si falla → sigue",d:"A la izquierda de Laya. Si Laya falla o duda: heurística / router / resolve_from_text. El pedido no se pierde.",},
+ {id:"catalog",k:"data",c:4.05,r:0.15,t:"Catálogo",s:"hosts · packs · índice",d:"A la derecha de Laya. Fuente de verdad en disco (hosts, proyectos, skills, tools). Lo no catalogado no existe. El despiece está en All-in / Proyecto / Cachitos. Sigue a Inyección.",th:[2,3],go:"proyecto"},
+ {id:"inject",k:"laya",c:5.0,r:0.15,t:"Inyección",s:"CONTEXT · sesión",d:"A la derecha del tronco Catálogo. Mete en el turno solo lo necesario (contexto de proyecto/sesión). Baja al agente en la espina.",th:[2],go:"sesion"},
+ {id:"agent",k:"agent",c:5.0,r:2.0,t:"cursor-agent",s:"piensa · edita · tools",d:"En la espina principal, bajo Inyección. cursor-agent o agent-local. Usa Skills y Herramientas del árbol Catálogo cuando tocan. Siempre corre en lu-zero (siguiente nodo).",go:"turno"},
+ {id:"luzero",k:"host",c:6.45,r:2.0,t:"lu-zero",s:"casa · runner",d:"Host Maestro: aquí vive el daemon y aquí arranca siempre cursor-agent. Remoto = SSH desde lu-zero, no otro runner.",go:"flota",th:[3]},
+ {id:"fleet",k:"host",c:6.45,r:0.35,t:"Flota",s:"10 hosts · oficios",d:"Resto de la flota (lu-one, lu-oracle, amvara2–10…). Cada host tiene oficio en el catálogo; el agente llega por SSH cuando el trabajo toca ese sitio. Detalle en «Flota».",go:"flota",th:[3]},
+],
+edges:[
+ ["luipy","discord"],["discord","maestro"],
+ ["discord","att","entra","alt",{sa:"b",sb:"t"}],
+ ["maestro","att","sale","main",{sa:"b",sb:"r",k:80}],
+ ["maestro","laya","consulta",{sa:"t",sb:"b"}],
+ ["maestro","sched","ticker","alt",{sa:"b",sb:"t"}],
+ ["maestro","fb","si falla","fb",{sa:"l",sb:"b",k:55}],
+ ["maestro","catalog","","main",{sa:"t",sb:"b",k:70}],
+ ["catalog","inject"],
+ ["inject","agent","","alt",{sa:"b",sb:"t"}],
+ ["maestro","agent","","main",{sa:"r",sb:"l"}],
+ ["agent","luzero","corre aquí"],
+ ["luzero","fleet","SSH · oficios","alt",{sa:"t",sb:"b"}],
+ ["agent","maestro","entrega","main",{sa:"b",sb:"b",k:110}],
+ ["maestro","discord","publicar","main",{sa:"b",sb:"b",k:100}],
+ ["discord","luipy","","main",{sa:"b",sb:"b",k:70}],
+],
+tour:["luipy","luipy>discord","discord>att","discord>maestro","maestro>laya","maestro>sched","maestro>fb","maestro>catalog","catalog>inject","maestro>agent","inject>agent","agent>luzero","luzero>fleet","agent>maestro","maestro>att","maestro>discord","discord>luipy",{end:true}]
+};
+
+/* ───────────────────────── ★ ALL-IN ───────────────────────── */
+D.allin={name:"★ All-in",short:"All-in",th:[1,2,3],compact:true,tiny:true,
+W:4200,H:1980,PX:108,PY:78,NW:98,
+intro:"Mapa completo de Maestro: espina, Laya, Catálogo, turno, flota, Google Luipy (Cloud→servicios), CMDIP, entrega, cierre, schedules y debate — más comandos, modelos, familia, skills y autoagents. Tripas en «Guts». Rueda=zoom, arrastrar=pan, ⌂=encajar.",
+regions:[
+ {c0:0.0,r0:0.0,c1:5.5,r1:3.0,label:"Laya"},
+ {c0:6.8,r0:0.0,c1:11.2,r1:3.0,label:"Catálogo"},
+ {c0:0.0,r0:4.0,c1:4.2,r1:8.4,label:"entrada"},
+ {c0:5.5,r0:4.0,c1:12.0,r1:8.55,label:"turno · modelos"},
+ {c0:13.3,r0:0.0,c1:25.3,r1:8.4,label:"flota + oficios"},
+ {c0:0.0,r0:9.4,c1:8.5,r1:11.7,label:"entrega · cierre"},
+ {c0:9.8,r0:9.4,c1:16.0,r1:11.7,label:"debate"},
+ {c0:0.0,r0:12.55,c1:9.5,r1:14.95,label:"schedules"},
+ {c0:0.0,r0:15.8,c1:10.0,r1:19.3,label:"comandos Discord"},
+ {c0:11.3,r0:15.8,c1:16.0,r1:19.3,label:"familia · bots"},
+ {c0:17.3,r0:9.4,c1:29.8,r1:21.5,label:"skills · autoagents"},
+ {c0:27.0,r0:0.0,c1:37.5,r1:5.0,label:"Google Luipy"}
+],
+nodes:[
+ /* espina */
+ {id:"luipy",k:"user",c:0.3,r:6.4,t:"Luipy",s:"allowlist",d:"Operador. Solo IDs en allowlist hablan con Maestro.",go:"entrada"},
+ {id:"discord",k:"ext",c:1.6,r:6.4,t:"Discord",s:"slash · @ · hilos",d:"Interfaz: 14 slash, NL con @Maestro, hilos. Solo transporta. Detalle de comandos abajo.",go:"entrada"},
+ {id:"att",k:"data",c:1.6,r:7.8,t:"Adjuntos",s:"entra · sale",d:"Hangar dual por hilo: lo que pegas en Discord se guarda al entrar; lo que el agente deja para enviar se adjunta al salir.",go:"entrega"},
+ {id:"maestro",k:"step",c:3.2,r:6.4,t:"Maestro",s:"orquestador · daemon",d:"Lógica del bot que vive dentro del daemon: Discord, Laya, catálogo, colas, sesiones, schedules, entrega. Distinto del cursor-agent (efímero por turno).",go:"entrada",th:[1]},
+ {id:"svc",k:"host",c:3.2,r:7.75,t:"maestro.service",code:"python -m maestro",s:"daemon systemd",d:"Proceso siempre vivo en lu-zero. Gateway Discord, dueño de sessions.json, colas y ticker de schedules (~60s). Reinicio solo por el operador (guardia). Los agentes no tocan este servicio.",go:"guts",th:[1]},
+ {id:"agent",k:"agent",c:7.2,r:6.2,t:"cursor-agent",s:"siempre lu-zero",d:"Ejecuta el turno (Cursor cloud o agent-local+Ollama). Remoto = SSH desde aquí. Proceso hijo efímero; no es el daemon.",go:"turno"},
+
+ /* entrada */
+ {id:"wake",k:"decision",c:0.3,r:5.2,t:"Wake",s:"¿despierta?",d:"Puerta: ¿el mensaje despierta a Maestro? En hilo hace falta @Maestro al inicio; solo responder al bot no vale. Si no pasa, no hay agente; el hilo sigue contando como activo (no se cierra por idle).",go:"entrada"},
+ {id:"slash",k:"user",c:2.2,r:5.2,t:"Slash hub",s:"14 cmds",d:"Comandos con / van directo al handler: no pasan por Laya ni por el Router NL. Incluye /schedule. Detalle abajo en «comandos Discord».",go:"entrada"},
+ {id:"heur",k:"fallback",c:0.3,r:4.2,t:"Heurística",s:"modo por texto",d:"Si Laya no decide: reglas simples sobre el texto. Pregunta corta → un tiro; plan o varios pasos → hilo. Si no encaja → Router NL.",go:"entrada"},
+ {id:"router",k:"fallback",c:1.6,r:4.2,t:"Router NL",s:"elige comando",d:"Agente corto que solo elige qué comando lanzar (JSON), incl. schedule_add/list/remove. No hace el trabajo. Si falla o tarda → abre hilo con el texto igual.",go:"entrada"},
+
+ /* Laya */
+ {id:"laya",k:"laya",c:3.5,r:2.0,t:"Laya",s:"amvara8 · fail-open",d:"Modelos locales que votan decisiones cerradas. No ejecutan nada. Si Laya cae o duda, Maestro sigue por fallback.",go:"laya",th:[1]},
+ {id:"fb",k:"fallback",c:1.8,r:2.0,t:"Fallback",s:"el pedido no se pierde",d:"Cadena si Laya falla: Heurística → Router NL → abrir hilo con el texto. Nunca se traga el mensaje."},
+ {id:"layaHarm",k:"laya",c:1.5,r:0.3,t:"Harm",s:"OFF",d:"Clasifica si el pedido es dañino. El bloqueo duro está apagado: hoy manda la allowlist.",go:"laya"},
+ {id:"layaMode",k:"laya",c:2.7,r:0.3,t:"Modo",s:"un tiro · hilo",d:"Voto de sesión: respuesta suelta en el canal, o hilo persistente. Solo en entrada NL (no en follow-ups).",go:"laya"},
+ {id:"layaCat",k:"laya",c:3.9,r:0.3,t:"Proyecto",s:"id · none",d:"Voto de dónde trabajar (id de catálogo o none). No es la hoja Proyectos del mapa.",go:"laya"},
+ {id:"layaQ",k:"laya",c:5.0,r:0.3,t:"Calidad",s:"enviar · reescribir",d:"Al final del turno: ¿la respuesta vale para Discord? Si pide reescribir, Maestro puede repetir; si Laya falla → se envía igual.",go:"entrega"},
+
+ /* Catálogo */
+ {id:"catalog",k:"data",c:8.0,r:1.8,t:"Catálogo",s:"hosts JSON",d:"Fuente de verdad de hosts y proyectos. Si no está aquí, para Maestro no existe.",go:"proyecto",th:[3]},
+ {id:"catProj",k:"data",c:7.2,r:0.3,t:"Proyectos",s:"10·63",d:"id, alias, path, ssh, CONTEXT, hub Redmine, flag autoagents, thread_host_label (scope título hilo v0.6.20).",go:"proyecto"},
+ {id:"catSkills",k:"data",c:8.5,r:0.3,t:"Skills",s:"45",d:"Playbooks a demanda (/list_skills). Grupos: tools 8, hyperframes 10, docs 4, ops 19, policy 4. Detalle a la derecha.",go:"cachitos",th:[2]},
+ {id:"catTools",k:"agent",c:9.8,r:0.3,t:"Herramientas",s:"Shell·SSH·MCP",d:"Puerta para actuar: shell, SSH flota, chrome-mcp/Selenium, scripts Maestro.",go:"cachitos",th:[3]},
+ {id:"inject",k:"laya",c:10.0,r:1.8,t:"Inyección",s:"solo lo justo",d:"Antes de lanzar el agente: mete en el prompt solo lo necesario (proyecto, sesión, CONTEXT). No carga todo el catálogo.",go:"guts",th:[2]},
+ {id:"sesion",k:"data",c:5.8,r:7.9,t:"Sesión",s:"hilo ↔ chat",d:"Memoria de Maestro: enlace Discord thread ↔ Cursor chat. Sin RAG. Detalle → Sesión / Guts.",go:"sesion",th:[2]},
+ {id:"sessFile",k:"data",c:7.2,r:8.3,t:"sessions.json",code:"data/sessions.json",s:"memoria en disco",d:"Toda la memoria persistente de Maestro: un JSON que mapea cada hilo Discord (thread_id) al chatId de Cursor; sin ese enlace no hay --resume ni historial atado. Forma: {updated_at, sessions:{\"{thread_id}\": SessionRecord}}. Escrito atómico (tmp+replace). No es YAML ni RAG.",v:["thread_id → cursor_chat_id","status active|closed","project · model · host","last_activity_at"],go:"guts",th:[2]},
+ {id:"sessResume",k:"agent",c:8.6,r:8.3,t:"--resume",code:"get_active → resume",s:"follow-up",d:"En hilo activo: lee el chatId guardado y reanuda ese mismo chat de Cursor (no crea uno nuevo).",go:"sesion",th:[2]},
+ {id:"soft",k:"fallback",c:7.0,r:2.6,t:"Soft-maestro",s:"no confundir bot · proyecto",d:"Si Laya elige «maestro» pero el texto no habla del bot → none (título scope ????. No atar el hilo al producto Maestro por error).",go:"proyecto"},
+
+ /* turno · modelos */
+ {id:"queue",k:"step",c:5.8,r:5.3,t:"Cola",s:"FIFO por hilo",d:"Un worker por hilo: mensajes en orden, máx. 5 esperando. Otros hilos corren en paralelo.",go:"guts"},
+ {id:"softwall",k:"fallback",c:6.8,r:7.2,t:"Muro blando",s:"25 min · tope 60",d:"En hilos largos: a los 25 min pausa, inyecta checkpoint y sigue el mismo chat (cola intacta). A los 60 min corta y ofrece Retry / nuevo chat / cerrar.",go:"turno"},
+ {id:"stop",k:"user",c:7.0,r:4.3,t:"Stop",s:"corta este hilo",d:"Para solo el agente de este hilo y vacía su cola. El chat de Cursor se conserva; otros hilos no se enteran.",go:"turno"},
+ {id:"models",k:"decision",c:8.6,r:6.2,t:"Modelos",s:"lista blanca",d:"Solo modelos permitidos (Cursor cloud u Ollama). Si pides uno inválido → Auto y aviso. Se elige al abrir el hilo o en caliente.",go:"turno"},
+ {id:"mAuto",k:"agent",c:8.6,r:5.0,t:"Auto",s:"[Cursor]",d:"Default. Cursor elige el modelo cloud del turno."},
+ {id:"mOpus48",k:"agent",c:9.9,r:5.0,t:"Opus 4.8",s:"claude-opus-4-8-high",d:"Cursor cloud High. Elección explícita en /ca_model o al abrir hilo."},
+ {id:"mOpus55",k:"agent",c:11.2,r:5.0,t:"Opus 5.5",s:"claude-opus-5-5-high",d:"Cursor cloud High. Misma vía que 4.8."},
+ {id:"mGemma",k:"host",c:8.6,r:7.4,t:"gemma4",s:"Ollama a8",d:"agent-local + tag gemma4:latest vía túnel SSH a amvara8."},
+ {id:"mQwen",k:"host",c:9.9,r:7.4,t:"qwen",s:"qwen3.8",d:"agent-local + tag qwen3.8:latest en Ollama (amvara8)."},
+ {id:"ollama",k:"host",c:11.2,r:7.4,t:"Ollama",s:"túnel a8",d:"Servicio en amvara8. Maestro abre túnel si hace falta (ollama-tunnel.sh).",go:"turno"},
+ {id:"rules",k:"data",c:5.8,r:4.3,t:"Reglas",s:"19 always-on",d:"Límites siempre activos en cada turno: no secretos a Discord, no apagar hosts, no wipe de datos de usuario, cuidado con deploys vivos, idioma…",go:"cachitos"},
+
+ /* flota enriquecida */
+ {id:"luzero",k:"host",c:15.9,r:3.4,t:"lu-zero",s:"casa · 24 proy",d:"Maestro home: Tor, Serra, LLJA, Helio3 webs, vault, MMS, Octopus, Fleet-CVE, Archify, cdmon-dns, howtohome/cmdip, ops. (Integración Google → región Google Luipy, no es un hop de flota.)",go:"flota"},
+ {id:"luone",k:"host",c:15.9,r:1.4,t:"lu-one",s:"MC vivo",d:"Withered Nexus (Paper), Jarvys (+ingame), mc-web (mc.ldeluipy.es), ops.",go:"flota"},
+ {id:"luoracle",k:"host",c:15.9,r:5.4,t:"lu-oracle",s:"poca RAM",d:"VM Oracle Cloud (ldeluipy). Solo mantenimiento catalogado.",go:"flota"},
+ {id:"home",k:"ext",c:15.9,r:7.2,t:"PC casa",s:"túnel SSH",d:"howtohome: portátil vía ssh home.",go:"flota"},
+ {id:"exHelio",k:"data",c:14.5,r:8.0,t:"Helio-3",s:"lab · moon",d:"Ejemplo en casa: helio-3-the-lab y helio3-moon (Godot 4.7) en el PC vía túnel.",go:"flota"},
+ {id:"a2",k:"host",c:17.9,r:0.4,t:"amvara2",s:"hub web",d:"amvara.de, econsultants, GitLab CE, HAProxy edge, Sentry, chrome-mcp (navegador preferido).",go:"flota"},
+ {id:"a3",k:"host",c:17.9,r:1.8,t:"amvara3",s:"tracker",d:"Redmine 7 (redmine.amvara.de), HAProxy, DBs auxiliares, Keycloak KM0 (sso.km0digital.com).",go:"flota"},
+ {id:"a4",k:"host",c:17.9,r:3.2,t:"amvara4",s:"puente",d:"amvarabridge, d-writer, su-portfolio. Ultron vive aquí (ver ejemplo).",go:"flota"},
+ {id:"exUltron",k:"ext",c:19.5,r:3.2,t:"Ultron",s:"Discord·RM·LLM",d:"Ejemplo a4: bot Discord↔Redmine↔LLM (ultron.service). Referencia API para MaestroBot.",go:"flota"},
+ {id:"a6",k:"host",c:17.9,r:4.6,t:"amvara6",s:"Selenium",d:"Chrome Selenium + noVNC: navegador de reserva si chrome-mcp no basta.",go:"flota"},
+ {id:"a8",k:"host",c:17.9,r:6.0,t:"amvara8",s:"IA · VPN",d:"Ollama, Laya/ollaya, ALH inspect, OpenVPN+WG hacia CMDIP.",go:"flota"},
+ {id:"exOlaya",k:"laya",c:19.5,r:4.9,t:"ollaya",s:"Laya API",d:"Ejemplo a8: binario ollaya (API decide). Separado del servicio ollama.service.",go:"laya"},
+ {id:"a9",k:"host",c:17.9,r:7.4,t:"amvara9",s:"POS host",d:"Host Satisfecho POS + ops.",go:"flota"},
+ {id:"exPos",k:"data",c:19.5,r:7.4,t:"Satisfecho",s:"POS",d:"Ejemplo a9: Angular + FastAPI + Postgres + Redis + HAProxy.",go:"flota"},
+ {id:"a10",k:"host",c:21.1,r:7.4,t:"amvara10",s:"KM0 stack",d:"km0-web (Astro), km0-mail (Mailcow+SOGo), km0-auth, OpenCloud+Collabora, sunday-updates, ops.",go:"flota"},
+ {id:"browser",k:"step",c:19.9,r:0.4,t:"Navegador",s:"mcp→sel",d:"chrome-mcp en a2 primero; Selenium en a6 de reserva. Máx. 1 ventana / 2 pestañas.",go:"flota"},
+ {id:"tracker",k:"step",c:19.9,r:1.8,t:"Notas RM",s:"MaestroBot",d:"API Redmine: ASD-STE100 + Textile collapse. Ultron es la referencia de API.",go:"cierre"},
+ {id:"hangar",k:"step",c:22.7,r:7.4,t:"OpenCloud",s:"Maestro Space",d:"Cuenta maestro@km0digital.com. Carpetas human_input / maestro_input / others. WebDAV CLI.",go:"cachitos"},
+
+ /* CMDIP */
+ {id:"cmdip",k:"ext",c:21.1,r:6.0,t:"CMDIP",s:"Cognos",d:"Red corporativa vía VPN a8 → bastión. Solo auditoría por defecto.",go:"cmdip"},
+ {id:"fw",k:"ext",c:22.7,r:6.0,t:"Bastión",s:"amvfirewall",d:"Salto 2. Usuario de solo lectura.",go:"cmdip"},
+ {id:"cog",k:"ext",c:24.3,r:6.0,t:"Cognos",s:"audit",d:"cog01/02/b01 + lb01/02. Cambio = confirmación explícita.",go:"cmdip"},
+
+ /* entrega · cierre */
+ {id:"sanitize",k:"step",c:3.5,r:9.7,t:"Sanitize",s:"limpieza salida",d:"Antes de publicar: quita tokens/claves, adapta tablas al móvil Discord y trocea si el texto es largo. Luego reintenta el envío si hace falta.",go:"guts"},
+ {id:"cierre",k:"step",c:1.0,r:11.0,t:"Cierre",s:"resumen · 1 nota · borra",d:"Cierra el hilo: resumen, exactamente 1 nota Redmine (salvo modos clean), limpia ficheros y borra el hilo. También borra schedules atados a ese thread_id.",go:"cierre"},
+ {id:"ttl",k:"step",c:2.8,r:11.0,t:"TTL·purga",s:"7d · 72h",d:"Hilo sin actividad ≥7 días → cierre automático (si Cursor no tiene cuota, el barrido para). Adjuntos/outbound viejos (>72h) se borran.",go:"cierre"},
+ {id:"restart",k:"fallback",c:4.6,r:11.0,t:"Reinicio",s:"solo Luipy · guardia",d:"Reinicia el bot solo si no hay agentes a medias (salvo force). El agente nunca se reinicia a sí mismo: deja una marca y espera al operador.",go:"cierre"},
+
+ /* schedules (#8524) — región completa (mejor que el nodo suelto) */
+ {id:"sched",k:"data",c:0.3,r:12.75,t:"Schedules",code:"maestro/schedules.py",s:"daemon · UTC",d:"Recordatorios y watches durables en el proceso maestro.service. No es cron del host ni Sentinel /loop. Reinicio-safe.",go:"guts",th:[1]},
+ {id:"schedReg",k:"data",c:1.5,r:12.75,t:"registry.json",code:"data/schedules/",s:"+ runs.jsonl",d:"Store durable. No editar a mano: /schedule o CLI maestro_schedule.py. Atomic write."},
+ {id:"schedTick",k:"step",c:2.7,r:12.75,t:"Ticker ~60s",code:"_schedule_loop",s:"due → fire",d:"Loop asyncio en el daemon. Recarga registry cada tick (CLI add sin restart). Recupera stale running. Fires en serie."},
+ {id:"schedHow",k:"decision",c:3.9,r:12.75,t:"how (UTC)",s:"every · at · in · on",d:"every m:30 / h:1 · at dow:thu h:10 · in d:2 · on ISO. Todo en UTC."},
+ {id:"schedAct",k:"decision",c:5.1,r:12.75,t:"Acción",s:"elige tipo",d:"Cuatro acciones. Preferir la más barata: post/note/script sin Cursor; thread_prompt solo si hace falta juicio."},
+ {id:"schedPost",k:"ext",c:0.3,r:14.0,t:"discord_post",s:"aviso home",d:"Ping/reminder a un home Discord (primary por defecto; opcional guild_id / --guild-id para otro homes[]). Sin agente."},
+ {id:"schedRM",k:"ext",c:1.5,r:14.0,t:"redmine_note",s:"journal",d:"Nota Textile en un ticket (default #8066). Sin agente."},
+ {id:"schedScript",k:"step",c:2.7,r:14.0,t:"script",s:"allowlist",d:"Script bajo scripts/schedules/ allowlisteado. Sin Cursor."},
+ {id:"schedPrompt",k:"agent",c:3.9,r:14.0,t:"thread_prompt",s:"hilo persist",d:"Encola prompt en un hilo /ca_persist. El runtime pone envelope; el agente responde."},
+ {id:"schedSig",k:"agent",c:5.1,r:14.0,t:"DONE / STOP",code:"SCHEDULE_*",s:"señales",d:"El agente emite SCHEDULE_DONE o SCHEDULE_STOP. El daemon borra la entry y avisa en Discord home."},
+ {id:"schedOrph",k:"fallback",c:6.3,r:14.0,t:"Hilo muerto",s:"borra · no reopen",d:"Thread ausente o /thread_end → elimina schedules atados. No reabre el hilo."},
+ {id:"schedCli",k:"user",c:7.5,r:14.0,t:"UI · CLI · NL",code:"maestro_schedule.py",s:"3 puertas",d:"Slash /schedule · CLI agentes · router NL schedule_add/list/remove. Reportar id + how + next_run_at.",go:"guts"},
+
+ /* debate */
+ {id:"debate",k:"agent",c:10.3,r:9.8,t:"/debate",s:"solo slash",d:"Solo slash (NL OFF desde v0.6). Peer gpt-5.6-sol, máx. 3 rondas. Brief EN. No es API OpenAI.",go:"debate",th:[3]},
+ {id:"peer",k:"agent",c:12.3,r:9.8,t:"Peer",s:"gpt-5.6-sol",d:"Segundo agente efímero que critica el plan. Usa un chat propio: el del hilo no se ensucia.",go:"debate"},
+ {id:"verdict",k:"decision",c:14.3,r:9.8,t:"¿OK?",s:"veredicto",d:"¿El peer aprueba? Si hay críticas, un revisor reescribe y puede haber otra ronda (máx. 3).",go:"debate"},
+ {id:"debFinal",k:"step",c:12.3,r:11.4,t:"Plan final",s:"cambios",d:"Lo que ves tú: decisiones y cambios del plan. No el volcado crudo del peer.",go:"debate"},
+
+ /* comandos Discord */
+ {id:"cmdBlock",k:"ext",c:0.3,r:16.1,t:"Slash Discord",s:"14 cmds",d:"Handlers en bot.py. Caducan ~15 min; si caduca, Maestro publica en el canal.",go:"entrada"},
+ {id:"cmdCa",k:"agent",c:1.5,r:16.1,t:"/ca",s:"un tiro",d:"Un turno en el canal home, sin hilo. Botón Stop propio."},
+ {id:"cmdPers",k:"agent",c:2.7,r:16.1,t:"/ca_persist",s:"abre hilo",d:"Crea hilo Discord + chat Cursor y encola el primer turno."},
+ {id:"cmdModel",k:"decision",c:3.9,r:16.1,t:"/ca_model",s:"whitelist",d:"Elige Auto / Opus 4.8 / Opus 5.5 / gemma4 / qwen para el hilo."},
+ {id:"cmdUsage",k:"data",c:5.1,r:16.1,t:"/ca_usage",s:"consumo",d:"Muestra consumo Cursor (sin gastar agente)."},
+ {id:"cmdDeb",k:"agent",c:6.3,r:16.1,t:"/debate",s:"solo slash",d:"Solo slash en hilo persistente (NL OFF). Brief EN → peer gpt-5.6-sol."},
+ {id:"cmdStop",k:"user",c:7.5,r:16.1,t:"/stop_ca",s:"corta",d:"Detiene el agente del hilo/canal en curso."},
+ {id:"cmdEnd",k:"step",c:8.7,r:16.1,t:"/thread_end",s:"cierra",d:"Resumen + 1 nota RM + limpia schedules del hilo. Opciones clean Yes/Super/Ultra."},
+ {id:"cmdDocEnd",k:"step",c:9.5,r:17.3,t:"/doc_and_thread_end",s:"doc→cierra",d:"Dentro del hilo: resume de comprobación doc/estado en Redmine y luego cierra como /thread_end clean:Yes (resumen LLM, sin nota Redmine de cierre).",go:"cierre"},
+ {id:"cmdSched",k:"data",c:7.5,r:17.3,t:"/schedule",code:"ScheduleStore",s:"UTC · durable",d:"list/add/pause/resume/remove/run/next. Registry en disco; ticker del daemon. No es Sentinel /loop.",go:"guts"},
+ {id:"cmdList",k:"data",c:1.5,r:18.3,t:"/list_projects",s:"catálogo",d:"Lista proyectos (marca autoagents y RM# hub)."},
+ {id:"cmdSkills",k:"data",c:2.7,r:18.3,t:"/list_skills",s:"grupos",d:"Skills por grupo: tools, hyperframes, docs, ops, policy."},
+ {id:"cmdHelp",k:"data",c:3.9,r:18.3,t:"/help",s:"guía",d:"Guía corta de comandos y uso."},
+ {id:"cmdPing",k:"data",c:5.1,r:18.3,t:"/ping",s:"latencia",d:"Comprueba que el bot responde."},
+ {id:"cmdRestart",k:"fallback",c:6.3,r:18.3,t:"/restart_maestro",s:"solo Luipy",d:"Reinicio con guardia de agentes. Nadie más puede."},
+ {id:"cmdNL",k:"user",c:8.8,r:18.3,t:"@Maestro NL",s:"sin slash",d:"Lenguaje natural: Laya/heurística/router eligen comando (también schedule_*). Follow-ups en hilo con @Maestro."},
+
+ /* familia bots */
+ {id:"fam",k:"ext",c:11.6,r:16.2,t:"Familia",s:"hermanos",d:"Otros bots/productos del ecosistema que Maestro orquesta o convive. No son plugins: viven en hosts del catálogo."},
+ {id:"ultron",k:"ext",c:12.9,r:16.2,t:"Ultron",s:"amvara4",d:"Bot Discord↔Redmine↔LLM (ultron.service). Referencia de comportamiento API Redmine para MaestroBot."},
+ {id:"tor",k:"ext",c:14.2,r:16.2,t:"Tor",s:"lu-zero",d:"audiTor: /audit y /ca de flota vía cursor-agent (solo Luipy). Hermano de vigilancia."},
+ {id:"jarvys",k:"ext",c:15.3,r:16.2,t:"Jarvys",s:"lu-one",d:"Admin Discord de Withered Nexus (+ presencia in-game). Vive junto al MC en vivo."},
+ {id:"sierra",k:"agent",c:12.9,r:18.0,t:"Sierra",s:"mini agente · Serra",d:"Mini agente en desarrollo dentro de Serra. Automatiza vía NL → scripts: resumen de pedidos, generar pedido, pagos, albaranes, edición simple de registros… Catálogo: alias sierra → serra-prod."},
+ {id:"mmsBot",k:"data",c:14.5,r:18.0,t:"MMS",s:"Mailcow",d:"km0-mail-read vía Mailcow: leer/enviar luipy@ bajo pedido; copia IMAP Sent tras SMTP. Octopus redacta; MMS transporta."},
+
+ /* skills por grupo (/list_skills) + autoagents */
+ {id:"skOps",k:"data",c:19.4,r:10.55,t:"ops",s:"19 skills",d:"Grupo ops/fleet. Opt-in al nombrarlas o por contexto (CVE, DNS, Google Luipy, schedules, CMDIP, maestro-arch-map…).",go:"cachitos"},
+ {id:"skMms",k:"data",c:20.8,r:10.55,t:"MMS + mail",s:"Mailcow",d:"Tándem Octopus+MMS: Octopus redacta; km0-mail-read (Mailcow) lee/envía luipy@ bajo pedido + copia IMAP Sent. Nunca auto-send."},
+ {id:"skOc",k:"data",c:22.0,r:10.55,t:"OpenCloud",s:"hangar",d:"opencloud-space: WebDAV maestro@km0digital.com · human_input / maestro_input / others."},
+ {id:"skCve",k:"data",c:23.2,r:10.55,t:"Fleet CVE",s:"5 fases + watch",d:"Heise/CVE en flota (skill). Fase 1 solo Discord; tickets/apply/restart/push = confirmación. Watch Phase A: timer systemd maestro-cve-watch (~10m) + scripts/cve_watch (CVE List V5 → aviso Discord)."},
+ {id:"skSent",k:"data",c:24.4,r:10.55,t:"Sentinel",s:"FEAT desk",d:"Investiga y escribe FEATs, monitor ~15m, mantiene el loop. Distinto del skill autoagents casual y de Schedules del bot."},
+ {id:"skWeek",k:"data",c:20.8,r:11.75,t:"Weekly",s:"horas RM",d:"Backfill horas Yoel desde transcripts. No es MaestroBot time API."},
+ {id:"skOct",k:"data",c:22.0,r:11.75,t:"Octopus",s:"outreach",d:"También en grupo tools. Agenda Helio-3 (Mad Octopus + creators). Envío solo vía MMS si Luipy lo pide."},
+ {id:"skRed",k:"data",c:23.2,r:11.75,t:"redmine-notes",s:"journals",d:"Notas de journal: ASD-STE100 EN + Textile collapse vía MaestroBot. Producto Maestro → #8066."},
+ {id:"skBrowse",k:"data",c:24.4,r:11.75,t:"browser-tools",s:"chrome-mcp",d:"chrome-mcp (a2) primero; Selenium (a6) reserva."},
+ {id:"skCmdip",k:"data",c:25.8,r:10.55,t:"howtocmdip",s:"Cognos",d:"Pack + scripts hacia CMDIP vía VPN a8. Auditoría por defecto; mutación = confirmación."},
+ {id:"skCdmon",k:"data",c:25.8,r:11.75,t:"cdmon-dns",s:"2 cuentas · no mezclar",d:"config/dns: cdmon-1=Luipy, cdmon-2=AMVARA (aliases luipy/amvara). Nunca mezclar. joker soft-deleted (accounts --all). Dry-run primero; no spamear la API."},
+ {id:"skSched",k:"data",c:27.2,r:11.75,t:"schedules",s:"ticker bot",d:"Recordatorios/watches durables (#8524). CLI maestro_schedule.py; registry se recarga cada tick; discord_post admite --guild-id. No Sentinel /loop."},
+ {id:"skAa",k:"data",c:27.2,r:10.55,t:"autoagents",s:"skill ops",d:"Skill casual: crear NEW + health del loop. Ver bloque Autoagents abajo."},
+ {id:"skMap",k:"data",c:28.6,r:11.75,t:"maestro-arch-map",code:"architecture-diagram-skill · v1.5.0",s:"mapa All-in · ops",d:"Skill Maestro + clone /root/outils/architecture-diagram-skill @ v1.5.0 (konraddzbik). Mantiene el mapa vivo test.ldeluipy.es (linaje bakeoff). Template upstream para diagramas NUEVOS. No es Archify.",go:"allin"},
+ /* Google Luipy — arquitectura (Maestro → Cloud → servicios). No es hop de flota. */
+ /* Google Luipy — a la derecha de flota; flujo horizontal (Cloud → servicios →). */
+ {id:"gGcp",k:"ext",c:28.2,r:2.0,t:"Google Cloud Project",code:"maestro-agent-516111",s:"Console · SA · IAM · OAuth · Service Usage",d:"Proyecto GCP Luipy (nunca Amvara). Foundation skill google-cloud + gcloud/ADC. Secrets en data/secrets/google/. Cada API a la derecha cuelga de este proyecto/SA. Doc #8533. Cada servicio mantiene permisos propios.",th:[1]},
+ {id:"gPlay",k:"ext",c:30.0,r:0.7,t:"Google Play",code:"google-play · androidpublisher",s:"Helio-3 · Console API",d:"Servicio Play vía el proyecto Cloud. Package es.ldeluipy.helio3. Read-first. v0.6.18: upload AAB a testing track solo con OK explícito (gated). No production/publish sin OK. CLI scripts/google_play.py."},
+ {id:"gCal",k:"ext",c:31.6,r:0.7,t:"Google Calendar",code:"google-calendar",s:"agenda Luipy",d:"Calendar yoelberjaga@gmail.com (Europe/Madrid). Read-first; writes --yes. CLI scripts/google_calendar.py."},
+ {id:"gGsc",k:"ext",c:33.2,r:0.7,t:"Search Console",code:"google-search-console",s:"GSC · SEO",d:"Propiedades ldeluipy.es + serralleriasolidaria.cat. Serralleria: sin mutaciones. v0.6.20: audit sitemap/HTML en la CLI. scripts/google_search_console.py."},
+ {id:"gGa",k:"ext",c:30.0,r:3.3,t:"Google Analytics",code:"google-analytics · GA4",s:"Serralleria web",d:"GA4 read-only properties/563805692 · G-TS9QP8HY4H. CLI scripts/google_analytics.py."},
+ {id:"gPlayRep",k:"ext",c:31.6,r:3.3,t:"Play Reporting",code:"google-play-reporting",s:"Vitals · crash/ANR",d:"Android Vitals / Developer Reporting (playdeveloperreporting). Read-only. Scope distinto de androidpublisher. CLI scripts/google_play_reporting.py."},
+ {id:"gGtm",k:"ext",c:33.2,r:3.3,t:"Tag Manager",code:"google-tag-manager",s:"GTM-KGM5ZJLJ",d:"GTM read-only (serralleriasolidaria.cat). Sin publish. CLI scripts/google_tag_manager.py."},
+ {id:"gCat",k:"data",c:35.2,r:2.0,t:"catalog: google-luipy",code:"contexts/google-luipy",s:"bind · footnote",d:"Puntero de catálogo (no es host ni hop). Bind del proyecto + skills google-* bajo /list_skills ops. Nunca peer de lu-zero."},
+
+ {id:"skTools",k:"data",c:19.4,r:13.35,t:"tools",s:"8 skills",d:"Opt-in creativos/producto. Varios son wrappers Maestro de un upstream GitHub (clone en /root/outils/…). Se activan al nombrarlos.",go:"cachitos"},
+ {id:"skCode",k:"data",c:20.8,r:13.35,t:"code-task",s:"skill Maestro",d:"Skill nativo Maestro (no GH). Cambios de producto: spec→plan→implement→verify. No para fleet/SSH/Redmine."},
+ {id:"skImp",k:"data",c:22.0,r:13.35,t:"Impeccable",s:"skill · GH",d:"Skill Maestro wrapper del upstream github.com/pbakaus/impeccable (clone /root/outils/impeccable). Review/critique UI; playbooks Markdown; sin npm.",code:"pbakaus/impeccable"},
+ {id:"skProMax",k:"data",c:23.2,r:13.35,t:"ui-ux-pro-max",s:"skill · GH",d:"Skill Maestro wrapper de github.com/nextlevelbuilder/ui-ux-pro-max-skill (clone /root/outils/ui-ux-pro-max-skill). Lookup CSV local; Impeccable manda el proceso.",code:"nextlevelbuilder/…"},
+ {id:"skArch",k:"data",c:24.4,r:13.35,t:"Archify",s:"skill · GH",d:"Skill Maestro + CLI del upstream github.com/tt-a1i/archify (clone /root/outils/archify). JSON IR → HTML one-off. Distinto del mapa vivo test.ldeluipy.es (skill maestro-arch-map).",code:"tt-a1i/archify"},
+ {id:"skBrag",k:"data",c:20.8,r:14.55,t:"Brag",s:"skill · HF",d:"Skills Maestro brag + brag-slim (pack HyperFrames). Vídeo de lanzamiento; no es un repo docs Typst."},
+ {id:"skHuman",k:"data",c:22.0,r:14.55,t:"Humanizer",s:"skill · GH",d:"Skill Maestro wrapper del upstream github.com/blader/humanizer. Humaniza texto/copy; opt-in al nombrarlo.",code:"blader/humanizer"},
+
+ {id:"skHf",k:"data",c:23.8,r:14.55,t:"HyperFrames",s:"pack skills",d:"Familia de skills Maestro para vídeo HTML→video (core, animation, audio, cli…). No confundir con amvara-docs-typst.",go:"cachitos"},
+ {id:"skMedia",k:"data",c:25.2,r:14.55,t:"media-use",s:"skill HF",d:"Skill del pack HyperFrames: música, SFX, imágenes, VO, avatares."},
+ {id:"skHfPack",k:"data",c:26.6,r:14.55,t:"HF packs",s:"9 skills",d:"hyperframes-* (animation, audio, cli, core, creative, keyframes, registry, studio) + hyperframes raíz."},
+
+ {id:"skDocs",k:"data",c:19.4,r:16.15,t:"docs",s:"4 skills · Typst",d:"Skills Maestro sobre el árbol local /root/outils/amvara-docs-typst (NO un skill de GitHub). JSON→Typst→PDF AMVARA/Luipy.",go:"cachitos",code:"amvara-docs-typst"},
+ {id:"skTypst",k:"data",c:20.8,r:16.15,t:"typst-document",s:"skill · pipeline",d:"Skill Maestro compartido: reglas de compile. Árbol canónico /root/outils/amvara-docs-typst (local; legacy home ~/Documents/amvara-docs). No es install GH.",code:"outils/amvara-docs-typst"},
+ {id:"skInv",k:"data",c:22.0,r:16.15,t:"invoice-generator",s:"skill · facturas",d:"Skill Maestro invoice-generator (no GH). Escribe JSON + llama typst-document / build.sh en amvara-docs-typst → PDF factura AMVARA o Luipy.",code:".cursor/skills/invoice-generator"},
+ {id:"skConGen",k:"data",c:23.2,r:16.15,t:"contract-generator",s:"skill · contratos",d:"Skill Maestro contract-generator (no GH). Misma pipeline Typst local; cartas/acuerdos AMVARA/Luipy a PDF. Wording de referencia legacy en home.",code:".cursor/skills/contract-generator"},
+ {id:"skConRev",k:"data",c:24.4,r:16.15,t:"contract-review",s:"skill · redlines",d:"Skill Maestro contract-review (análisis, no PDF). Playbook en amvara-docs-typst/references. Patrón tipo Anthropic skills; árbol local, no clone GH de review.",code:".cursor/skills/contract-review"},
+
+ {id:"skPol",k:"data",c:26.0,r:16.15,t:"policy",s:"4 always-on",d:"Reglas siempre activas (también en el nodo Reglas del turno).",go:"cachitos"},
+ {id:"skNoSec",k:"data",c:27.2,r:16.15,t:"no-secrets",s:"Discord",d:"Nunca tokens/claves/passwords a Discord."},
+ {id:"skNoReb",k:"data",c:28.4,r:16.15,t:"no-reboot",s:"hosts",d:"Prohibido reboot/shutdown de hosts."},
+ {id:"skProt",k:"data",c:27.2,r:17.35,t:"protect-data",s:"usuarios",d:"No borrar/wipe datos de usuario (OpenCloud, mailboxes…)."},
+ {id:"skLang",k:"data",c:28.4,r:17.35,t:"reply-language",s:"idioma",d:"Responder en el idioma del operador (fallback Catalán si ambiguo)."},
+
+ {id:"aa",k:"agent",c:19.4,r:18.95,t:"Autoagents",s:"loop + tasks",d:"Cola markdown por proyecto: loop bash cicla roles cursor-agent sobre tasks/. Flag en catálogo.",go:"cachitos",th:[3]},
+ {id:"aaFlag",k:"data",c:20.8,r:18.95,t:"Flag catálogo",s:"enabled",d:"autoagents:{enabled, rel_dir, loop}. /list_projects marca autoagents. Ej: opencloud, km0-web, serra-prod, ultron, pos."},
+ {id:"aaPipe",k:"step",c:22.2,r:18.95,t:"Pipeline",s:"NEW→done",d:"NEW/FEAT → WIP → UNTESTED → TESTING → CLOSED → done/YYYY/MM/DD/. Ver TASKS-README del proyecto."},
+ {id:"aaEx",k:"data",c:23.6,r:18.95,t:"Ejemplo",s:"km0-web",d:"En amvara10, rel_dir=autoagents, loop=autoagents-loop.sh. Luipy pide feat → Maestro escribe NEW-…md, comprueba pgrep del loop, avisa."},
+ {id:"aaSkill",k:"data",c:25.0,r:18.95,t:"Skill autoagents",s:"one-shot",d:"Crear NEW + health del loop. No confundir con Sentinel (FEAT desk)."},
+ {id:"aaTpl",k:"data",c:20.8,r:20.35,t:"Plantilla",s:"Repos/autoagents",d:"Plantilla en /root/Repos/autoagents (IFNEWMUST.md). Cada install difiere: agents/ vs autoagents/, nombre del loop."},
+ {id:"aaRemote",k:"host",c:22.6,r:20.35,t:"Remoto",s:"ssh alias",d:"Si el proyecto es remoto, tasks y loop viven en el host del catálogo; Maestro opera con ssh {alias}."}
+],
+edges:[
+ ["luipy","discord"],["discord","svc","gateway","alt"],["svc","maestro","proceso"],["discord","maestro"],["discord","att","entra","alt",{sa:"b",sb:"t"}],
+ ["luzero","svc","corre aquí","alt"],
+ ["wake","discord","","alt"],["slash","maestro","","alt"],["slash","cmdBlock","","alt"],
+ ["maestro","laya","consulta",{sa:"t",sb:"b"}],
+ ["maestro","fb","si falla","fb",{sa:"l",sb:"b",k:50}],
+ ["laya","layaHarm","","alt"],["laya","layaMode","","alt"],["laya","layaCat","","alt"],["laya","layaQ","","alt"],
+ ["fb","heur","","fb"],["heur","router","","fb"],["router","maestro","","fb",{sa:"b",sb:"l"}],
+ ["maestro","catalog","","main",{sa:"t",sb:"b",k:60}],
+ ["catalog","catProj","","alt"],["catalog","catSkills","","alt"],["catalog","catTools","","alt"],
+ ["catalog","inject"],["catalog","soft","","fb",{sa:"b",sb:"t"}],
+ ["inject","agent","","main",{sa:"b",sb:"t"}],
+ ["maestro","sesion","","alt",{sa:"b",sb:"t"}],["sesion","sessFile","","alt"],["sesion","sessResume","","alt"],["sessFile","sessResume","lookup","alt"],["sessResume","agent","--resume","alt"],
+ ["queue","agent"],["agent","softwall","","fb"],["stop","agent","","alt"],
+ ["agent","models","","alt"],["models","mAuto","","alt"],["models","mOpus48","","alt"],["models","mOpus55","","alt"],
+ ["models","mGemma","","alt"],["models","mQwen","","alt"],["ollama","mGemma","","alt"],["ollama","mQwen","","alt"],
+ ["agent","rules","","alt"],["rules","catSkills","","alt"],["agent","catTools","usa","alt"],
+ ["agent","luzero"],["luzero","luone"],["luzero","luoracle"],["luzero","home","túnel","alt"],
+ ["luzero","a2"],["luzero","a3"],["luzero","a4"],["luzero","a6"],["luzero","a8"],["luzero","a9"],["luzero","a10"],
+ ["a2","browser"],["a6","browser","reserva","fb"],["a3","tracker"],["a10","hangar"],
+ ["a4","exUltron","","alt"],["a4","ultron","","alt"],
+ ["home","exHelio","","alt"],["a9","exPos","","alt"],
+ ["a8","cmdip","VPN"],["cmdip","fw"],["fw","cog"],["a8","ollama","","alt"],["a8","exOlaya","","alt"],
+ ["agent","maestro","entrega","main",{sa:"b",sb:"b",k:120}],
+ ["maestro","layaQ","calidad","alt",{sa:"t",sb:"b"}],
+ ["maestro","sanitize","","main",{sa:"b",sb:"t"}],
+ ["sanitize","discord","publicar","main",{sa:"l",sb:"b",k:80}],
+ ["maestro","att","sale","main",{sa:"b",sb:"r",k:70}],
+ ["discord","luipy","","main",{sa:"b",sb:"b",k:50}],
+ ["sesion","cierre","","alt"],["cierre","ttl"],["cierre","restart","","fb"],["cierre","schedOrph","limpia","alt"],["tracker","cierre","","alt"],
+ /* schedules */
+ ["svc","schedTick","ticker","alt"],["sched","schedReg"],["sched","schedTick"],["schedTick","schedReg","lee","alt"],
+ ["sched","schedHow","","alt"],["sched","schedAct"],["schedHow","schedAct","when","alt"],
+ ["schedAct","schedPost","","alt"],["schedAct","schedRM","","alt"],["schedAct","schedScript","","alt"],["schedAct","schedPrompt","","alt"],
+ ["schedPrompt","schedSig","señales","alt"],["schedPrompt","agent","enqueue","alt"],
+ ["schedCli","schedReg","muta","alt"],["cmdSched","schedCli","","alt"],["skSched","sched","","alt"],
+ ["schedOrph","schedReg","delete","fb"],["schedSig","schedReg","DONE/STOP","alt"],["router","schedCli","NL","alt"],
+ ["sesion","debate","","alt"],["debate","peer"],["peer","verdict"],["verdict","debFinal"],
+ /* comandos */
+ ["cmdBlock","cmdCa","","alt"],["cmdBlock","cmdPers","","alt"],["cmdBlock","cmdModel","","alt"],
+ ["cmdBlock","cmdUsage","","alt"],["cmdBlock","cmdDeb","","alt"],["cmdBlock","cmdStop","","alt"],
+ ["cmdBlock","cmdEnd","","alt"],["cmdBlock","cmdDocEnd","","alt"],["cmdEnd","cmdDocEnd","luego","alt"],
+ ["cmdBlock","cmdSched","","alt"],["cmdSched","sched","","alt"],
+ ["cmdBlock","cmdList","","alt"],["cmdBlock","cmdSkills","","alt"],
+ ["cmdBlock","cmdHelp","","alt"],["cmdBlock","cmdPing","","alt"],["cmdBlock","cmdRestart","","fb"],
+ ["cmdBlock","cmdNL","","alt"],["cmdModel","models","","alt"],["cmdDeb","debate","","alt"],["cmdDocEnd","cierre","","alt"],
+ /* familia */
+ ["fam","ultron","","alt"],["fam","tor","","alt"],["fam","jarvys","","alt"],
+ ["fam","sierra","","alt"],["fam","mmsBot","","alt"],
+ ["luzero","tor","","alt"],["luzero","sierra","","alt"],["luzero","mmsBot","","alt"],["luone","jarvys","","alt"],
+ /* skills + aa */
+ ["catSkills","skOps","","alt"],["catSkills","skTools","","alt"],["catSkills","skHf","","alt"],["catSkills","skDocs","","alt"],["catSkills","skPol","","alt"],
+ ["skOps","skMms","","alt"],["skOps","skOc","","alt"],["skOps","skCve","","alt"],["skOps","skSent","","alt"],
+ ["skOps","skWeek","","alt"],["skOps","skOct","","alt"],["skOps","skRed","","alt"],["skOps","skBrowse","","alt"],
+ ["skOps","skCmdip","","alt"],["skOps","skCdmon","","alt"],["skOps","skSched","","alt"],["skOps","skAa","","alt"],["skOps","skMap","","alt"],
+ ["maestro","gGcp","gcloud/REST","alt"],["svc","gGcp","daemon","alt"],["gGcp","gPlay","API"],["gGcp","gPlayRep","API"],["gGcp","gGsc","API"],["gGcp","gCal","API"],["gGcp","gGa","API"],["gGcp","gGtm","API"],["gGcp","gCat","catalog","alt"],["gPlay","gPlayRep","vitals","alt"],
+ ["skSched","sched","","alt"],["skOct","skMms","+ MMS","alt"],["hangar","skOc","","alt"],["mmsBot","skMms","","alt"],["cmdip","skCmdip","","alt"],
+ ["skTools","skCode","","alt"],["skTools","skImp","","alt"],["skTools","skProMax","","alt"],["skTools","skArch","","alt"],
+ ["skTools","skBrag","","alt"],["skTools","skHuman","","alt"],["skTools","skOct","","alt"],
+ ["skImp","skProMax","lookup","alt"],["skHf","skBrag","","alt"],["skHf","skMedia","","alt"],["skHf","skHfPack","","alt"],
+ ["skDocs","skTypst","","alt"],["skDocs","skInv","","alt"],["skDocs","skConGen","","alt"],["skDocs","skConRev","","alt"],
+ ["skPol","skNoSec","","alt"],["skPol","skNoReb","","alt"],["skPol","skProt","","alt"],["skPol","skLang","","alt"],
+ ["rules","skPol","","alt"],
+ ["catProj","aa","","alt"],["skAa","aa","","alt"],["aa","aaFlag"],["aa","aaPipe"],["aa","aaEx"],["aa","aaSkill"],["aa","aaTpl","","alt"],["aa","aaRemote","","alt"],
+ ["skSent","aa","","alt"],["a10","aaEx","","alt"]
+],
+tour:[
+ "luipy","luipy>discord","discord>att","wake","slash","discord>svc","svc>maestro","discord>maestro","luzero>svc",
+ "maestro>laya","laya>layaHarm","laya>layaMode","laya>layaCat","maestro>fb","fb>heur","heur>router",
+ "maestro>catalog","catalog>catProj","catalog>soft","catalog>inject","inject>agent",
+ "catalog>catSkills","catalog>catTools","catalog>inject",
+ "queue>agent","agent>models","models>mAuto","models>mOpus48","models>mOpus55","models>mGemma","models>mQwen","ollama","agent>rules","agent>catTools","stop","agent>softwall",
+ "agent>luzero","luzero>a2","a2>browser","luzero>a3","a3>tracker","luzero>a4","a4>exUltron","luzero>a8","a8>exOlaya","a8>ollama","a8>cmdip","cmdip>fw","fw>cog","luzero>a9","a9>exPos","luzero>home","home>exHelio","luzero>a10","a10>hangar","maestro>gGcp","gGcp>gPlay","gGcp>gPlayRep","gGcp>gGsc","gGcp>gCal","gGcp>gGa","gGcp>gGtm",
+ "maestro>sesion","sesion>sessFile","sesion>sessResume","sessFile>sessResume","sessResume>agent",
+ "agent>maestro","maestro>layaQ","maestro>sanitize","maestro>att","sanitize>discord","discord>luipy",
+ "sesion>cierre","cierre>ttl","cierre>restart","cierre>schedOrph",
+ "svc>schedTick","sched","sched>schedReg","sched>schedTick","schedTick>schedReg","sched>schedHow","sched>schedAct",
+ "schedAct>schedPost","schedAct>schedRM","schedAct>schedScript","schedAct>schedPrompt","schedPrompt>schedSig","schedCli","schedOrph","schedSig>schedReg",
+ "sesion>debate","debate>peer","peer>verdict","verdict>debFinal",
+ "slash>cmdBlock","cmdBlock>cmdCa","cmdBlock>cmdPers","cmdBlock>cmdModel","cmdBlock>cmdUsage","cmdBlock>cmdDeb","cmdBlock>cmdStop","cmdBlock>cmdEnd","cmdBlock>cmdDocEnd","cmdBlock>cmdSched","cmdSched>schedCli","cmdBlock>cmdList","cmdBlock>cmdSkills","cmdBlock>cmdHelp","cmdBlock>cmdPing","cmdBlock>cmdRestart","cmdBlock>cmdNL",
+ "fam","fam>ultron","fam>tor","fam>jarvys","fam>sierra","fam>mmsBot",
+ "catSkills>skOps","skOps>skMms","skOps>skOct","skOct>skMms","skOps>skOc","skOps>skCve","skOps>skSent","skOps>skWeek","skOps>skRed","skOps>skBrowse","skOps>skCmdip","skOps>skCdmon","skOps>skSched","skSched>sched","skOps>skAa","skOps>skMap",
+ "catSkills>skTools","skTools>skCode","skTools>skImp","skImp>skProMax","skTools>skArch","skTools>skBrag","skTools>skHuman",
+ "catSkills>skHf","skHf>skMedia","skHf>skHfPack","skHf>skBrag",
+ "catSkills>skDocs","skDocs>skTypst","skDocs>skInv","skDocs>skConGen","skDocs>skConRev",
+ "catSkills>skPol","skPol>skNoSec","skPol>skNoReb","skPol>skProt","skPol>skLang",
+ "catProj>aa","skAa>aa","aa>aaFlag","aa>aaPipe","aa>aaEx","aa>aaSkill","aa>aaTpl","aa>aaRemote",
+ {end:true}
+]
+};
+
+/* ───────────────────────── 0 · MAPA ───────────────────────── */
+D.mapa={name:"Mapa general",short:"Mapa",th:[1,2,3],
+intro:"Maestro es un bot de Discord escrito en Python (unas 10.500 líneas en 25 módulos) que corre en lu-zero. No entrena un modelo ni inventa un framework: une piezas que ya existían (Discord, cursor-agent, un catálogo JSON, ficheros Markdown, SSH, modelos locales) y les pone reglas, memoria y resiliencia. Cada caja de este mapa abre su propio diagrama con el detalle nodo a nodo.",
+nodes:[
+ {id:"ops",k:"user",c:0,r:2,t:"Operadores",s:"allowlist de 4 IDs · 2 servidores",d:"Solo 4 IDs de Discord pueden hablar con Maestro; para el resto no existe. Hay dos servidores (homes), cada uno con su canal. Reiniciar el bot es exclusivo de Luipy.",v:["4 operadores","2 homes","restart: solo Luipy"],th:[1]},
+ {id:"discord",k:"ext",c:1,r:2,t:"Discord",s:"14 slash · @Maestro · hilos",d:"Toda la interfaz: comandos slash (incl. /schedule), lenguaje natural con @Maestro e hilos persistentes. Discord solo transporta; la lógica está en Maestro.",v:["14 comandos slash","NL con @Maestro","hilos persist"],th:[1]},
+ {id:"daemon",k:"host",c:1,r:3.5,go:"guts",t:"maestro.service",s:"daemon en lu-zero",d:"Proceso siempre vivo (systemd → python -m maestro). Gateway Discord, dueño de sesiones, colas y ticker de schedules (~60s). Los cursor-agent son hijos por turno.",th:[1]},
+ {id:"entrada",k:"step",c:2,r:2,go:"entrada",t:"Entrada y enrutado",s:"wake gate · ruta rápida · router",d:"Decide si un mensaje despierta a Maestro y qué comando ejecuta. Hay cuatro niveles: ruta rápida sin IA, voto de Laya, heurística de texto y un router con cursor-agent (también schedule_*). Si todo falla, abre una sesión persistente con el texto: el pedido nunca se pierde."},
+ {id:"laya",k:"laya",c:2,r:0,go:"laya",t:"Laya (amvara8)",s:"4 gates · siempre fail-open",d:"Modelos locales en amvara8 que votan decisiones cerradas: modo de sesión, proyecto, calidad de la respuesta (y daño, apagado). Laya no ejecuta nada. Si cae, Maestro sigue igual.",th:[1]},
+ {id:"proyecto",k:"step",c:3,r:1,go:"proyecto",t:"Resolver proyecto",s:"10 hosts · 63 proyectos",d:"Decide DÓNDE trabajar usando el catálogo JSON. Laya propone, las pistas fuertes del texto (alias, #ticket) corrigen, y si todo falla se resuelve por texto. Lo que no está en el catálogo no existe para Maestro.",th:[3]},
+ {id:"sesion",k:"data",c:3,r:3,go:"sesion",t:"Sesión persistente",s:"sessions.json · hilo ↔ chatId",d:"Memoria = data/sessions.json: mapa thread_id → SessionRecord (cursor_chat_id, proyecto, modelo…). Sin RAG. Cada @Maestro hace --resume de ese chatId.",th:[2]},
+ {id:"guts",k:"data",c:4,r:4,go:"guts",t:"Guts",s:"tripas técnicas",d:"Cola, outbound, sanitize, inject, schedules (registry+ticker), modelos, Laya/NL, idle, restart-pending, close note.",th:[2]},
+ {id:"turno",k:"agent",c:4,r:2,go:"turno",t:"Turno del agente",s:"cola · muro blando · Stop",d:"cursor-agent (o agent-local con Ollama) ejecuta el turno en lu-zero. Alrededor: cola por hilo, latido de estado, checkpoint a los 25 min, tope a los 60, botón Stop y menú de recuperación. También turnos de schedule thread_prompt.",th:[3]},
+ {id:"cachitos",k:"data",c:5,r:1,go:"cachitos",t:"Cachitos de contexto",s:"19 reglas · 45 skills · 60 CONTEXT",d:"Reglas siempre activas, skills que el agente solo lee si encajan, y un CONTEXT.md por proyecto. Nada se carga entero si no hace falta.",v:["19 reglas Maestro","45 skills","60 packs CONTEXT"],th:[2]},
+ {id:"tools",k:"agent",c:6,r:1,go:"cachitos",t:"Herramientas",s:"Shell · SSH · navegador · scripts",d:"La única puerta para actuar. Todo lo que el agente toca fuera de su cabeza pasa por aquí: comandos, SSH a la flota, navegador real y scripts de Maestro (incl. maestro_schedule.py).",th:[3]},
+ {id:"flota",k:"host",c:7,r:0,go:"flota",t:"Flota",s:"10 hosts, cada uno con su oficio",d:"lu-zero, lu-one, lu-oracle y amvara2 a amvara10. Navegador, Redmine, puente SSH, IA, OpenCloud, POS… Maestro sabe qué vive en cada uno.",th:[3]},
+ {id:"cmdip",k:"ext",c:7,r:1,go:"cmdip",t:"CMDIP",s:"Cognos vía VPN de amvara8",d:"Red corporativa alcanzable solo a través de la VPN de amvara8 y un bastión. Por defecto, solo auditoría."},
+ {id:"aux",k:"ext",c:7,r:2,go:"cachitos",t:"Servicios",s:"Redmine · OpenCloud · mail · DNS · Google",d:"Servicios que ya existían. Maestro los usa con sus APIs y CLIs, sin reimplementarlos.",th:[1]},
+ {id:"entrega",k:"step",c:5,r:3,go:"entrega",t:"Entrega",s:"reply_quality · sanitize · ficheros",d:"Laya revisa la respuesta, Maestro quita secretos, trocea para Discord, publica con reintentos y adjunta los ficheros que dejó el agente."},
+ {id:"sched",k:"data",c:0,r:5,go:"guts",t:"Schedules",s:"ticker · registry",d:"Recordatorios y watches durables (#8524): data/schedules/registry.json + ticker ~60s en el daemon. Acciones sin Cursor o thread_prompt. No es cron ni Sentinel /loop.",th:[1]},
+ {id:"cierre",k:"step",c:2,r:5,go:"cierre",t:"Cierre y mantenimiento",s:"/thread_end · TTL 7 días · reinicio",d:"Resumen, una sola nota Redmine, limpieza (incl. schedules del hilo) y borrado. En segundo plano: idle, purga de adjuntos, ticker y reinicio con guardia."},
+ {id:"debate",k:"agent",c:4,r:5,go:"debate",t:"/debate",s:"solo slash · peer sol",d:"Solo slash (NL OFF). Peer gpt-5.6-sol hasta 3 rondas; revisor en chat aparte. El chat del hilo no se toca.",th:[3]}
+],
+edges:[
+ ["ops","discord"],["discord","daemon","gateway"],["daemon","entrada"],["daemon","sched","ticker","alt"],["entrada","laya","vota","alt"],["entrada","proyecto","/ca · persist"],
+ ["proyecto","laya","vota","alt"],["proyecto","turno","/ca"],["proyecto","sesion","persist"],["sesion","turno","cada @Maestro"],
+ ["sesion","guts","store","alt"],["turno","guts","cola·inject","alt"],["entrega","guts","sanitize","alt"],["sched","guts","registry","alt"],
+ ["turno","cachitos"],["cachitos","tools"],["tools","flota"],["tools","cmdip"],["tools","aux"],
+ ["turno","entrega"],["entrega","discord","respuesta","main",{sa:"b",sb:"b",k:190}],["sesion","debate"],["sesion","cierre"],["sched","cierre","limpia hilo","alt"],["sched","turno","thread_prompt","alt"]
+],
+tour:["ops>discord","discord>daemon","daemon>entrada","daemon>sched","entrada>laya","entrada>proyecto","proyecto>laya","proyecto>turno","proyecto>sesion","sesion>turno",
+ "sesion>guts","turno>guts","entrega>guts","sched>guts",
+ "turno>cachitos","cachitos>tools","tools>flota","tools>cmdip","tools>aux","turno>entrega","entrega>discord","sesion>debate","sesion>cierre","sched>cierre","sched>turno",
+ {end:true}]
+};
+
+/* ───────────────────────── 1 · ENTRADA ───────────────────────── */
+D.entrada={name:"Entrada y enrutado",short:"Entrada",th:[1,3],
+intro:"Todo empieza en on_message. Antes de gastar un agente, Maestro decide si el mensaje va con él y qué comando toca. Fíjate en la columna de fallbacks: si Laya falla, hay heurística; si no encaja, hay un router; si el router falla, se abre una sesión igualmente.",
+nodes:[
+ {id:"msg",k:"user",c:0,r:2,t:"Mensaje en Discord",code:"bot.py · on_message",s:"texto + adjuntos + cita",d:"Cualquier mensaje que llega al bot. Los mensajes de otros bots se ignoran siempre."},
+ {id:"allow",k:"step",c:1,r:2,t:"Allowlist",code:"_is_allowed",s:"4 IDs autorizados",d:"Solo responde a los IDs de allowed_user_ids. Para cualquier otra persona, silencio total: ni error ni respuesta.",v:["4 operadores"]},
+ {id:"inThread",k:"decision",c:2,r:2,t:"¿Hilo persist activo?",code:"sessions.get_active",s:"¿hay SessionRecord?",d:"Si el mensaje cae en un hilo con sesión activa, va por el camino de follow-up (arriba). Si no, es un mensaje del canal home (abajo)."},
+ {id:"wake",k:"decision",c:3,r:1,t:"Wake",code:"starts_with_bot_mention",s:"¿despierta el hilo?",d:"Puerta del hilo: se puede charlar sin gastar agente. Solo @Maestro al inicio despierta; responder al bot sin esa mención no. Si no pasa → no hay cola ni agente; el hilo sigue contando como activo."},
+ {id:"human",k:"data",c:3,r:0,t:"Charla humana",code:"_touch_thread_activity",s:"no ejecuta, pero cuenta",d:"No se lanza nada, pero se apunta como actividad: así el hilo no se cierra por inactividad mientras la gente sigue hablando."},
+ {id:"enrich",k:"step",c:4,r:1,t:"Adjuntos + mensaje citado",code:"_prepare_message_text",s:"ficheros · cita · embeds",d:"Descarga imágenes, PDF, ZIP, logs y texto a data/attachments/{hilo}/ y mete las rutas en el pedido. Si responde a otro mensaje, inyecta la cita (≤4000 car.) y embeds útiles (title/description/fields, p.ej. alertas CMDIP). Omite cards de preview web/URL unfurl; nunca inyecta imágenes de embed.",v:["reserva 512 MB","TTL adjuntos 72 h","cita ≤ 4000","embeds APP sí · preview web no"],fb:"Tipo no permitido o disco lleno: aviso «Attachment · …» y se sigue con el texto."},
+ {id:"debateCue",k:"fallback",c:5,r:0,t:"/debate solo slash",code:"v0.6 · NL OFF",s:"no cue NL",go:"debate",d:"Desde v0.6 el debate ya no se dispara por frases NL («debate el plan…»). Solo el slash /debate dentro del hilo."},
+ {id:"enqueue",k:"step",c:6,r:1,t:"Cola del hilo",code:"thread_queues.enqueue",s:"started · queued · full",go:"turno",d:"started: el turno corre ya. queued: responde «Busy · queued (#n)». full: «Queue full (máx. 5)». Hilos distintos no se esperan entre sí.",v:["máx. 5 en cola"]},
+ {id:"addressed",k:"decision",c:3,r:3,t:"¿@Maestro en el canal?",code:"_message_addresses_bot",s:"mención + servidor home",d:"En el canal home también hace falta mención explícita. Además, el servidor debe ser uno de los homes configurados y el lenguaje natural debe estar activo."},
+ {id:"fast",k:"decision",c:4,r:3,t:"¿Ruta rápida?",code:"try_fast_route",s:"ping · help · list sin IA",d:"Las palabras obvias (ping, help, list…) se resuelven sin ningún modelo. Un «/ca …» o «/ca_persist …» escrito a mano también se reconoce aquí."},
+ {id:"laya",k:"laya",c:5,r:3,go:"laya",t:"Laya: modo de sesión",code:"_laya_check_harm",s:"¿/ca o /ca_persist?",d:"Laya vota si es una pregunta de un tiro (/ca) o un trabajo en hilo (/ca_persist). Si Laya dice persist pero el texto es una pregunta corta (estado de un ticket, una versión…), gana /ca. El filtro de daño está apagado.",v:[":11435 session_mode","conf mínima 0.30","harm OFF"]},
+ {id:"heur",k:"fallback",c:5,r:4,t:"Heurística de modo",code:"looks_like_oneshot_qa",s:"reglas de texto",d:"Si Laya falla o duda: reglas simples. Pregunta corta → un tiro; plan o varios pasos → hilo. Si no encaja → Router NL."},
+ {id:"router",k:"fallback",c:6,r:4,t:"Router NL",code:"run_nl_router_cursor",s:"elige comando",d:"Agente corto que solo elige qué comando lanzar (JSON). El código valida; aquí no se ejecuta el trabajo.",v:["timeout 180 s","prompt nl-router.md"]},
+ {id:"fbp",k:"fallback",c:6,r:5,t:"Fallback: abrir hilo",code:"fallback_ca",s:"el pedido no se pierde",d:"Si el router tarda, falla o devuelve basura, Maestro abre un hilo con el texto tal cual."},
+ {id:"dispatch",k:"step",c:6,r:3,t:"Dispatch",code:"_run_nl_invoke",s:"ejecuta el comando elegido",d:"Ejecuta lo decidido. Los comandos informativos responden al momento; /ca y /ca_persist arrancan un agente."},
+ {id:"noai",k:"data",c:7,r:2,t:"Respuestas sin IA",code:"ping · help · list_* · ca_usage",s:"latencia, catálogo, skills, consumo",d:"Latencia del bot, guía, catálogo de proyectos, skills por grupo y consumo de Cursor. /restart_maestro solo para Luipy, con guardia de agentes activos.",go:"cierre"},
+ {id:"outCa",k:"agent",c:7,r:3,go:"turno",t:"/ca (un tiro)",s:"un turno en el canal, con Stop",d:"Un único turno en el canal home, sin hilo. Pasa por «Resolver proyecto» y luego por el turno del agente. Lleva su propio botón Stop."},
+ {id:"outP",k:"agent",c:7,r:4,go:"sesion",t:"/ca_persist",s:"abre hilo + chat Cursor",d:"Crea el hilo y el chat de Cursor, y encola el primer turno."},
+ {id:"slash",k:"user",c:7,r:5,t:"Comandos slash",code:"_register_commands",s:"saltan el enrutado",d:"Los 14 slash (/ca, /ca_persist, /ca_model, /ca_usage, /debate, /stop_ca, /thread_end, /doc_and_thread_end, /schedule, /list_projects, /list_skills, /help, /ping, /restart_maestro) van directos a su handler. La interacción de Discord caduca a los ~15 min; si pasa, Maestro sigue publicando en el canal.",fb:"Interacción caducada: se publica en el canal en lugar de editar la respuesta."}
+],
+edges:[
+ ["msg","allow"],["allow","inThread"],["inThread","wake","sí"],["inThread","addressed","no"],
+ ["wake","human","no","alt"],["wake","enrich","sí"],["enrich","enqueue"],
+ ["enrich","debateCue","NL OFF","fb"],["slash","debateCue","/debate","alt"],
+ ["addressed","fast","sí"],["fast","dispatch","ping · help · list","main",{bend:-118}],["fast","laya","no"],
+ ["laya","dispatch","ok"],["laya","heur","falla / duda","fb"],["heur","dispatch","sí","fb"],["heur","router","no","fb"],
+ ["router","dispatch","JSON ok","fb"],["router","fbp","error","fb"],["fbp","dispatch","","fb",{sa:"r",sb:"r",k:30}],
+ ["dispatch","noai"],["dispatch","outCa"],["dispatch","outP"],["slash","outP","directo","alt"]
+],
+tour:["msg","msg>allow","allow>inThread","inThread>wake","wake>human","wake>enrich","enrich>enqueue","enrich>debateCue","slash>debateCue",
+ "inThread>addressed","addressed>fast","fast>dispatch","fast>laya","laya>dispatch","laya>heur","heur>dispatch","heur>router","router>dispatch","router>fbp","fbp>dispatch",
+ "dispatch>noai","dispatch>outCa","dispatch>outP","slash>outP"]
+};
+
+/* ───────────────────────── 2 · PROYECTO ───────────────────────── */
+D.proyecto={name:"Resolver proyecto",short:"Proyecto",th:[3],
+intro:"Antes de lanzar un agente, Maestro decide DÓNDE trabajar. El catálogo es la fuente de verdad: 10 ficheros JSON, uno por host, con 63 proyectos. Laya propone, el texto puede corregirla y, si Laya cae, todo sigue funcionando. Solo ocurre al empezar: los follow-ups de un hilo ya tienen el proyecto atado.",
+nodes:[
+ {id:"text",k:"user",c:0,r:2,t:"Texto del pedido",s:"ya con adjuntos y cita",d:"Se ejecuta en /ca y al abrir /ca_persist. Dentro de un hilo no se repite: el proyecto ya está guardado en la sesión."},
+ {id:"catalog",k:"data",c:1,r:0,t:"Catálogo",code:"catalog/hosts/*.json",s:"10 hosts · 63 proyectos",d:"Un JSON por host. Cada proyecto: id, alias, host, path, ssh_alias, context_rel, redmine_doc_issue_id y autoagents. No se versiona: vive solo en lu-zero.",v:["10 hosts","63 proyectos","host-local"],th:[1]},
+ {id:"cands",k:"step",c:1,r:2,t:"Candidatos",code:"candidates_for_text",s:"lista corta puntuada",d:"Puntúa cada proyecto contra el texto (id, alias, dominio, resumen) y saca una lista corta para enseñársela a Laya."},
+ {id:"force",k:"step",c:2,r:2,t:"Pistas fuertes",code:"strong_text_project_match",s:"alias claro · #ticket",d:"Un alias o dominio nombrado claramente es una pista fuerte. «#7913» o «ticket 7913» sin otro proyecto nombrado apunta a redmine (redmine_ticket_project_hint)."},
+ {id:"layaCat",k:"laya",c:3,r:2,go:"laya",t:"Laya catalog_project",code:"laya.catalog_project",s:"elige id o none",d:"Un modelo fine-tune en amvara8 elige un project_id de la lista corta, o none.",v:[":11437","conf mínima 0.45"]},
+ {id:"none",k:"decision",c:4,r:1,t:"Laya dice none",s:"¿hay pista fuerte?",d:"Con pista fuerte, gana la pista («Laya none → alias fuerte»). Sin pista, la sesión queda sin proyecto."},
+ {id:"pick",k:"decision",c:4,r:2,t:"Laya elige un id",code:"_project_text_match_score",s:"¿la corrige el texto?",d:"Si la pista fuerte apunta a otro proyecto y la elección de Laya casi no encaja con el texto (score < 50 frente a ≥ 100), gana la pista. Ejemplo: «Cognos» lleva a howtocmdip aunque Laya diga maestro."},
+ {id:"unknown",k:"fallback",c:4,r:3,t:"Id desconocido",s:"Laya inventa un id",d:"Si Laya devuelve un id que no está en el catálogo, se ignora y se resuelve por texto. Laya no puede inventar hosts."},
+ {id:"fo",k:"fallback",c:3,r:4,t:"Laya falla o duda",s:"error · timeout · conf baja",d:"Error de SSH, timeout o confianza baja: si hay pista fuerte se usa; si no, resolución por texto. Con Laya apagada se llega aquí directamente."},
+ {id:"textres",k:"fallback",c:4,r:4,t:"Resolución por texto",code:"catalog.resolve_from_text",s:"búsqueda clásica",d:"Busca id y alias en el texto, más la pista ticket → redmine. Si no encuentra nada, la sesión queda sin proyecto."},
+ {id:"entry",k:"data",c:5,r:2,t:"ProjectEntry",s:"el proyecto elegido",d:"El proyecto con todo lo necesario: host, path, alias SSH, pack de contexto, ticket hub de Redmine y autoagents."},
+ {id:"unbound",k:"data",c:5,r:0,t:"none (sin proyecto)",s:"trabajo general en lu-zero",d:"Trabajo general en lu-zero, cwd /root. Las notas de producto Maestro van al ticket #8066."},
+ {id:"soft",k:"fallback",c:6,r:0,t:"Soft-maestro",code:"_looks_like_maestro_product",s:"no todo es «maestro»",d:"Solo al abrir sesión: si sale «maestro» pero el texto no habla del bot → none. Título middle segment unbound/none = ????. Evita colgar el hilo del proyecto maestro por error."},
+ {id:"ws",k:"step",c:6,r:2,t:"Directorio de trabajo",code:"_workspace_for_project",s:"local: path · remoto: ssh",d:"Proyecto local: el agente arranca en su path. Proyecto remoto: arranca en /root y opera con ssh {alias}. cursor-agent nunca corre en el host remoto.",v:["local → path del proyecto","remoto → /root + ssh"],fb:"Path local inexistente: error claro en Discord y no se lanza el agente."},
+ {id:"context",k:"data",c:7,r:2,go:"turno",t:"Pack CONTEXT.md",code:"read_context_markdown",s:"mapa mínimo del proyecto",d:"contexts/{proyecto}/CONTEXT.md: el mapa mínimo del proyecto. Se inyecta en cada turno, recortado a 6000 caracteres.",v:["60 packs","≤ 6000 caracteres"],th:[2]}
+],
+edges:[
+ ["text","cands"],["catalog","cands","índice","alt"],["cands","force"],["force","layaCat"],
+ ["layaCat","none","none"],["layaCat","pick","id"],["layaCat","unknown","","fb"],["layaCat","fo","falla","fb"],
+ ["none","unbound","sin pista"],["none","entry","pista"],["pick","entry"],["unknown","textres","","fb"],["fo","textres","","fb"],["textres","entry","hit","fb",{sa:"r",sb:"b"}],
+ ["entry","soft","maestro sin intención","alt"],["soft","unbound","","alt"],["entry","ws"],["ws","context"]
+],
+tour:["text","catalog>cands","text>cands","cands>force","force>layaCat","layaCat>pick","pick>entry","layaCat>none","none>entry","none>unbound",
+ "layaCat>unknown","unknown>textres","layaCat>fo","fo>textres","textres>entry","entry>soft","soft>unbound","entry>ws","ws>context"]
+};
+
+/* ───────────────────────── 3 · SESIÓN ───────────────────────── */
+D.sesion={name:"Sesión persistente",short:"Sesión",th:[2],
+W:2200,H:960,
+intro:"La memoria de Maestro NO es un vector store: es un JSON en disco que une thread_id de Discord con cursor_chat_id. Al abrir: crea chat + hilo + SessionRecord. En cada follow-up: get_active(thread) → --resume {chatId}. Cursor guarda el historial del chat; Maestro reinyecta contexto en cada turno.",
+regions:[
+ {c0:0,r0:0,c1:6.2,r1:3.0,label:"abrir (/ca_persist)"},
+ {c0:7.4,r0:0,c1:11.2,r1:3.0,label:"store JSON"},
+ {c0:0,r0:4.0,c1:7.2,r1:6.8,label:"follow-up (@Maestro)"},
+ {c0:8.4,r0:4.0,c1:11.2,r1:6.8,label:"ciclo de vida"}
+],
+nodes:[
+ /* abrir */
+ {id:"req",k:"user",c:0.2,r:1.2,t:"/ca_persist o NL",s:"slash · router",d:"Slash /ca_persist (modelo opcional) o enrutado NL que elige persist. Arranca el alta de sesión."},
+ {id:"model",k:"step",c:1.4,r:1.2,t:"Modelo",code:"resolve_cursor_model",s:"whitelist",d:"Allowlist Cursor/Ollama. Default auto. Inválido → Auto + aviso en la bienvenida."},
+ {id:"proj",k:"step",c:2.6,r:1.2,go:"proyecto",t:"Proyecto",s:"Laya + catálogo",d:"Resuelve project_id / host / workspace (diagrama Proyecto). Soft-maestro si aplica."},
+ {id:"chat",k:"agent",c:3.8,r:1.2,t:"create_cursor_chat",code:"create_cursor_chat",s:"nuevo chatId",d:"Chat vacío en Cursor (o agent-local si Ollama). Devuelve cursor_chat_id (UUID). Si falla → no se crea hilo."},
+ {id:"home",k:"data",c:5.0,r:0.3,t:"Canal home",code:"_get_thread_home_channel",s:"padre",d:"Canal ancla del servidor donde cuelgan los hilos."},
+ {id:"thread",k:"step",c:5.0,r:1.2,t:"create_thread",code:"create_thread · _thread_name",s:"hilo Discord",d:"Mensaje ancla + hilo. Título v0.6.20: etiqueta · scope · sello. Scope = catalog thread_host_label (p.ej. AMVARA, SKILLs) o host; unbound/none → ????. Sello = 8 hex del chatId (mismo que Redmine). SSH host no cambia.",v:["scope ≠ SSH host","sello = 8 hex"]},
+ {id:"att",k:"step",c:5.0,r:2.4,t:"Adjuntos",code:"thread_attachments_dir",s:"data/attachments/{hilo}",d:"Ficheros del primer mensaje → carpeta del hilo."},
+ {id:"welcome",k:"step",c:3.8,r:2.4,t:"Bienvenida",s:"howto en el hilo",d:"Proyecto, host, modelo, @Maestro, /ca_model, /stop_ca, /thread_end, idle 7d. Luego repite el pedido."},
+ {id:"first",k:"step",c:2.6,r:2.4,go:"turno",t:"enqueue 1º",code:"thread_queues.enqueue",s:"arranca turno",d:"Primer mensaje a la cola FIFO del hilo → diagrama Turno."},
+
+ /* store */
+ {id:"file",k:"data",c:7.7,r:0.3,t:"sessions.json",code:"data/sessions.json",s:"SessionStore",d:"Toda la memoria persistente: JSON en disco que une cada hilo Discord con su chat de Cursor. Sin ese mapa no hay follow-up (--resume). Forma: {updated_at, sessions:{\"{thread_id}\": SessionRecord}}. Escritura atómica (tmp + replace). No YAML / no RAG.",v:["thread_id → cursor_chat_id","active|closed","sobrevive reinicios"],th:[2]},
+ {id:"rec",k:"data",c:9.2,r:0.3,t:"SessionRecord",code:"maestro/sessions.py",s:"dataclass",d:"Schema: thread_id, cursor_chat_id, workspace, project_id, host, owner_id, parent_channel_id, anchor_message_id, status, created_at, closed_at, thread_name, mentioned_issue_ids, agent, cursor_model, last_activity_at.",v:["clave = thread_id","valor útil = chatId"],th:[2]},
+ {id:"upsert",k:"step",c:10.5,r:0.3,t:"upsert",code:"SessionStore.upsert",s:"alta / update",d:"Guarda o sustituye el registro bajo sessions[str(thread_id)]."},
+ {id:"map",k:"decision",c:8.5,r:1.8,t:"Clave",s:"thread_id → chatId",d:"El índice es el id numérico del hilo Discord. El valor útil para el agente es cursor_chat_id."},
+ {id:"active",k:"decision",c:10.2,r:1.8,t:"get_active",code:"sessions.get_active",s:"status=active",d:"Solo sesiones active cuentan para follow-up. closed = hilo ya no enruta a --resume."},
+
+ /* follow-up */
+ {id:"msg",k:"user",c:0.2,r:4.5,t:"@Maestro en hilo",s:"mensaje nuevo",d:"Mensaje en un hilo con sesión active. No vuelve a Laya de modo/proyecto: ya está atado."},
+ {id:"lookup",k:"step",c:1.6,r:4.5,t:"Lookup",code:"get_active(thread.id)",s:"lee el JSON",d:"SessionStore carga sessions.json → SessionRecord del hilo. Si no hay active → no es follow-up persist."},
+ {id:"resume",k:"agent",c:3.2,r:4.5,t:"--resume chatId",code:"call_cursor_agent_session",s:"reanuda Cursor",d:"Pasa resume_chat_id=rec.cursor_chat_id. cursor-agent continúa el MISMO chat. Historial lo guarda Cursor.",v:["sin nuevo chat"],th:[2]},
+ {id:"queue",k:"data",c:4.8,r:4.5,t:"Cola del hilo",code:"ThreadQueueManager",s:"FIFO · 1 worker",d:"Un worker por thread_id. Máx. 5 en cola. Otros hilos en paralelo."},
+ {id:"run",k:"agent",c:6.2,r:4.5,go:"turno",t:"Turno",s:"inject + agent",d:"Reinyecta session context + CONTEXT.md y ejecuta el agente (diagrama Turno)."},
+ {id:"touch",k:"step",c:1.6,r:6.0,t:"touch_activity",code:"sessions.touch_activity",s:"idle clock",d:"Al acabar la cola del hilo, actualiza last_activity_at (sweep idle 7d)."},
+ {id:"noLaya",k:"laya",c:3.2,r:6.0,t:"Sin Laya entrada",s:"solo calidad out",d:"Follow-up no re-decide modo/proyecto. Laya solo puede actuar en la calidad de la respuesta (entrega)."},
+
+ /* ciclo de vida */
+ {id:"model2",k:"step",c:8.7,r:4.5,t:"/ca_model",code:"update_cursor_model",s:"modelo del hilo",d:"Cambia cursor_model en el SessionRecord. Mismo thread_id y chatId."},
+ {id:"rebind",k:"fallback",c:10.0,r:4.5,t:"rebind chat",code:"rebind_thread_chat",s:"New Cursor session",d:"Si --resume falla: nuevo chatId, update_chat_id, renombra hilo con sello nuevo. El hilo Discord permanece."},
+ {id:"close",k:"step",c:9.3,r:6.0,go:"cierre",t:"close",code:"sessions.close",s:"status=closed",d:"/thread_end o idle sweep: marca closed + closed_at. Deja de enrutar follow-ups."}
+],
+edges:[
+ ["req","model"],["model","proj"],["proj","chat"],["chat","thread"],["home","thread","padre","alt"],
+ ["thread","att","","alt"],["thread","upsert"],["att","upsert","","alt"],
+ ["upsert","file","escribe","alt"],["file","rec","","alt"],["rec","map","","alt"],["map","active","","alt"],
+ ["upsert","welcome"],["upsert","first"],
+ ["msg","lookup"],["lookup","active","¿active?","alt"],["active","resume"],["resume","queue"],["queue","run"],
+ ["run","touch","cola idle","alt"],["msg","noLaya","","alt"],
+ ["msg","model2","","alt"],["resume","rebind","falla","fb"],["active","close","fin","alt"]
+],
+tour:[
+ "req","req>model","model>proj","proj>chat","chat>thread","home>thread","thread>upsert","upsert>file","file>rec","rec>map","map>active",
+ "upsert>welcome","upsert>first",
+ "msg","msg>lookup","lookup>active","active>resume","resume>queue","queue>run","run>touch",
+ "msg>model2","resume>rebind","active>close",
+ {end:true}
+]
+};
+
+/* ───────────────────────── 4 · TURNO ───────────────────────── */
+D.turno={name:"Turno del agente",short:"Turno",th:[3],
+intro:"Un turno es una ejecución de cursor-agent en lu-zero. Aquí está casi toda la resiliencia: cola por hilo, latido de estado, muro blando con checkpoint, muro duro, botón Stop, menú de recuperación y alerta de cuota. Todas las cajas naranjas son caminos reales del código.",
+nodes:[
+ {id:"queue",k:"data",c:0,r:2,t:"Cola FIFO del hilo",code:"ThreadQueueManager",s:"un worker por hilo",d:"Un worker por hilo. Si el hilo está ocupado, los mensajes esperan en orden. Hilos distintos corren en paralelo.",v:["máx. 5","started · queued · full"],th:[3]},
+ {id:"backend",k:"decision",c:1,r:2,t:"¿Cursor u Ollama?",code:"resolve_cursor_model",s:"elige el runner",d:"Modelo de Cursor → cursor-agent. Modelo de Ollama → agent-local contra el Ollama de amvara8."},
+ {id:"tunnel",k:"fallback",c:1,r:4,t:"Túnel a Ollama",code:"ensure_ollama_reachable",s:"levanta el túnel SSH",d:"Si Ollama no responde, Maestro lanza el script de túnel SSH a amvara8 y vuelve a probar.",fb:"Sigue sin responder: «Ollama unavailable» y no se lanza el turno."},
+ {id:"beat",k:"step",c:2,r:0,t:"Latido de estado",code:"StatusHeartbeat",s:"spinner + tiempo",d:"Cada 8 segundos edita el mensaje de estado (spinner, tiempo y fase) para que se vea que sigue trabajando.",v:["cada 8 s"]},
+ {id:"inject",k:"step",c:2,r:2,t:"Inyección del turno",code:"_ca_session_context",s:"plantilla + contexto",d:"La plantilla ca-lu-zero.md va en el primer turno (o tras un reinicio). El session context va en CADA turno: usuario, host, idioma, no secretos, no borrar datos de usuario, carpeta outbound, hub de Redmine, autoagents y CONTEXT.md.",v:["CONTEXT ≤ 6000 car.","plantilla: 1er turno"],th:[2]},
+ {id:"stop",k:"fallback",c:3,r:0,t:"Botón Stop / /stop_ca",code:"request_cancel · drop_pending",s:"solo este hilo",d:"Mata SOLO el proceso de este hilo y vacía su cola. El chat de Cursor se conserva, así que puedes seguir con otro mensaje. Otros hilos no se enteran."},
+ {id:"run",k:"agent",c:3,r:2,t:"cursor-agent",code:"call_cursor_agent_session",s:"siempre en lu-zero",d:"cursor-agent --yolo --print --trust --model {id}, con --resume {chat} en sesiones y --mode ask si el mensaje incluye ASK MODE. Corre en su propio grupo de procesos y con MAESTRO_AGENT=1, que le impide reiniciar Maestro.",v:["ASK MODE = solo lectura","MAESTRO_AGENT=1"]},
+ {id:"cach",k:"agent",c:3,r:4,go:"cachitos",t:"Dentro del agente",s:"reglas · skills · herramientas",d:"Lo que hace el agente durante el turno está en el diagrama «Cachitos»."},
+ {id:"soft",k:"fallback",c:4,r:1,t:"Muro blando · 25 min",code:"SoftWallTimeout",s:"pausa + checkpoint",d:"Solo en sesiones persistentes. A los 25 minutos se para el agente y se reanuda el mismo chat con un prompt de checkpoint: revisa lo hecho, sigue o resume. En Discord: «Soft wall · checkpoint injected · queue kept». La cola se conserva.",v:["1500 s","máx. 2 checkpoints","cola intacta"]},
+ {id:"hard",k:"fallback",c:4,r:3,t:"Muro duro · 60 min",code:"TimeoutError · drop_pending",s:"tope absoluto",d:"A los 3600 segundos, o tras gastar los 2 checkpoints, el turno se corta. La cola se vacía para no lanzar el siguiente mensaje a ciegas.",v:["3600 s"]},
+ {id:"failv",k:"fallback",c:5,r:4,t:"Menú de recuperación",code:"ResumeFailView",s:"Retry · New session · End",d:"Tras un timeout o un error aparecen tres botones: Retry (vuelve a encolar el último texto), New Cursor session (chat nuevo en el mismo hilo) y End thread."},
+ {id:"result",k:"data",c:5,r:2,t:"Resultado",code:"CursorAgentResult",s:"stdout · exit · chat id",d:"Salida, errores, código de salida y chat id. Pasa a la entrega."},
+ {id:"token",k:"fallback",c:6,r:1,t:"Alerta de cuota",code:"classify_token_exhaustion",s:"aviso a Luipy",d:"Si la salida indica que la cuota está agotada, se avisa a Luipy en el canal home con la cuenta de Cursor (sin secretos). Como mucho, un aviso cada 30 minutos.",v:["cooldown 1800 s"]},
+ {id:"entrega",k:"step",c:6,r:2,go:"entrega",t:"Entrega",s:"revisar, limpiar, publicar",d:"El diagrama «Entrega» completo."},
+ {id:"next",k:"step",c:7,r:2,t:"Siguiente en la cola",code:"_on_thread_queue_idle",s:"el worker continúa",d:"Al terminar, el worker coge el siguiente mensaje de la cola. Si no hay, apunta actividad y queda libre."}
+],
+edges:[
+ ["queue","backend"],["backend","tunnel","Ollama caído","fb"],["backend","inject"],["tunnel","inject","túnel ok","fb"],
+ ["inject","run"],["run","beat","cada 8 s","alt"],["run","stop","operador","fb"],
+ ["run","soft","25 min","fb",{bend:-44}],["soft","run","checkpoint","fb",{bend:-44}],["soft","hard","3er tope","fb"],["run","hard","60 min","fb"],["hard","failv","","fb"],
+ ["run","cach","","alt"],["run","result"],["result","token","cuota","fb"],["result","entrega"],["entrega","next"]
+],
+tour:["queue","queue>backend","backend>tunnel","tunnel>inject","backend>inject","inject>run","run>beat","run>cach","run>stop","run>soft","soft>run","soft>hard","run>hard","hard>failv","run>result","result>token","result>entrega","entrega>next"]
+};
+
+/* ───────────────────────── 5 · CACHITOS ───────────────────────── */
+D.cachitos={name:"Cachitos: reglas, skills y herramientas",short:"Cachitos",th:[2,3],
+intro:"Maestro no mete todo en un prompt gigante. Cada cosa vive en un fichero pequeño y entra solo cuando toca: reglas siempre activas, skills a demanda, el CONTEXT.md del proyecto y herramientas reales para actuar. Regla del mapa: el agente siempre actúa a través de Herramientas.",
+nodes:[
+ {id:"agent",k:"agent",c:0,r:2,t:"cursor-agent (turno)",s:"recibe el prompt inyectado",d:"El agente recibe el prompt del turno y decide qué necesita leer y con qué actuar."},
+ {id:"rules",k:"data",c:0,r:0,t:"Reglas siempre activas",code:".cursor/rules/*.mdc",s:"18 en Maestro · 7 en /root",d:"Se aplican en cada turno: idioma, no secretos Discord, no reboot hosts, live DocumentRoot deploy, git durable ship, proteger datos, Redmine, tablas Discord, identidad git, versionado, no reiniciar Maestro…",v:["19 reglas Maestro","7 reglas /root"],th:[2]},
+ {id:"ctx",k:"data",c:0,r:4,t:"CONTEXT.md del proyecto",code:"contexts/{id}/CONTEXT.md",s:"mapa mínimo inyectado",d:"El mapa mínimo del proyecto, ya inyectado. Para el detalle, el agente lee AGENTS.md y .cursor del proyecto en su propio host.",v:["≤ 6000 caracteres"],th:[2]},
+ {id:"autoag",k:"data",c:1,r:4,t:"Autoagents",code:"ProjectEntry.autoagents",s:"tareas en {dir}/tasks/",d:"Si el proyecto tiene autoagents, el agente escribe la tarea en su carpeta tasks/, comprueba que el bucle corre y avisa a Luipy.",th:[3]},
+ {id:"skills",k:"data",c:1,r:1,t:"Skills a demanda",code:".cursor/skills/*/SKILL.md",s:"45 playbooks",d:"Playbooks en Markdown. El agente solo ve el nombre y la descripción; lee el cuerpo cuando el pedido encaja. Una skill dice CÓMO hacer algo, no ejecuta nada. /list_skills las enseña por grupo.",v:["tools 8","ops 19","hyperframes 10","docs 4","policy 4"],th:[2]},
+ {id:"tools",k:"agent",c:2,r:2,t:"Herramientas",s:"la única puerta para actuar",d:"Shell, SSH, navegador y scripts. Las credenciales están en ficheros .env y nunca se escriben en el chat.",th:[3]},
+ {id:"shell",k:"agent",c:3,r:0,t:"Shell en lu-zero",s:"docker · git · ficheros",d:"Comandos locales en lu-zero: contenedores, repos, ficheros, logs."},
+ {id:"ssh",k:"host",c:3,r:1,go:"flota",t:"SSH a la flota",code:"ssh {alias}",s:"el host del catálogo",d:"Para proyectos remotos, el agente usa ssh {alias} sobre el path del catálogo. Nunca da por hecho que un path remoto existe en local.",th:[3]},
+ {id:"mcp",k:"host",c:3,r:2,t:"Navegador real",code:"chrome-mcp · amvara2",s:"capturas, logins, UI",d:"chrome-mcp por CDP es el navegador preferido: capturas, logins y pruebas de interfaz reales.",fb:"Si chrome-mcp no basta: Selenium Chrome en amvara6."},
+ {id:"scripts",k:"step",c:4,r:3.9,t:"Scripts de Maestro",code:"scripts/*",s:"CLIs ya preparadas",d:"opencloud_space.py, km0_mail_read.py, cdmon_dns.py, maestro_schedule.py, google_cloud.py · play · play_reporting · GSC · calendar · analytics · tag_manager, cmdip_ssh.sh… DNS config/dns/; Google secrets en data/secrets/google/.",th:[1]},
+ {id:"outb",k:"data",c:2,r:4,go:"entrega",t:"Carpeta outbound",code:"data/outbound/{hilo}/",s:"ficheros para Discord",d:"Lo que el agente quiere enviar (PNG, PDF, HTML, ZIP…) lo deja aquí. Maestro lo adjunta al terminar el turno."},
+ {id:"cmdip",k:"ext",c:4,r:0,go:"cmdip",t:"CMDIP",s:"vía VPN de amvara8",d:"Cognos corporativo a través de la VPN de amvara8 y el bastión. Solo auditoría por defecto."},
+ {id:"flota",k:"host",c:4,r:1,go:"flota",t:"10 hosts",s:"cada uno con su oficio",d:"Ver el diagrama «Flota»."},
+ {id:"selenium",k:"fallback",c:4,r:2,t:"Selenium · amvara6",code:"selenium-chrome",s:"navegador de reserva",d:"Chrome con Selenium y noVNC en amvara6, para cuando chrome-mcp no basta."},
+ {id:"redmine",k:"ext",c:5,r:2.4,t:"Redmine (en sesión)",code:"skill redmine-notes",s:"1 nota si hay trabajo real",d:"Una nota de MaestroBot cuando hay trabajo material: inglés ASD-STE100, Textile y un collapse con el sello del chat. No es la nota de cierre (esa la pone el bot en /thread_end)."},
+ {id:"oc",k:"ext",c:5,r:3.4,t:"OpenCloud Space",code:"opencloud_space.py",s:"hangar de ficheros",d:"Hangar de ficheros por WebDAV en amvara10: human_input/ (para Maestro), maestro_input/ (para personas) y others/. Sobrevive a la caducidad de los adjuntos de Discord."},
+ {id:"mail",k:"ext",c:5,r:4.4,t:"Mail",code:"km0_mail_read.py",s:"leer · borradores",d:"Lectura de buzones KM0 y borradores. Un borrador no es un envío automático."},
+ {id:"dns",k:"ext",c:5,r:5.4,t:"DNS cdmon ×2",code:"cdmon_dns.py · --account",s:"Luipy ≠ AMVARA",d:"Dos cuentas CDMON (cdmon-1 Luipy, cdmon-2 AMVARA). Nunca mezclar dueños. joker diferido. Dry-run antes de mutar; no spamear la API."}
+],
+edges:[
+ ["agent","rules","siempre","alt"],["agent","ctx","inyectado","alt"],["ctx","autoag","","alt"],["agent","skills","si encaja"],["skills","tools","cómo"],
+ ["agent","tools","siempre aquí"],["tools","shell","","main",{sa:"t",sb:"l"}],["tools","ssh"],["tools","mcp"],["tools","scripts","","main",{sa:"b",sb:"l"}],["tools","outb"],
+ ["ssh","cmdip"],["ssh","flota"],["mcp","selenium","","fb"],
+ ["scripts","redmine","","main",{sa:"r",sb:"l",k:18}],["scripts","oc"],["scripts","mail"],["scripts","dns"]
+],
+tour:["agent","agent>rules","agent>ctx","ctx>autoag","agent>skills","skills>tools","agent>tools","tools>shell","tools>ssh","ssh>flota","ssh>cmdip","tools>mcp","mcp>selenium","tools>scripts","scripts>redmine","scripts>oc","scripts>mail","scripts>dns","tools>outb"]
+};
+
+/* ───────────────────────── 6 · ENTREGA ───────────────────────── */
+D.entrega={name:"Entrega de la respuesta",short:"Entrega",th:[1],
+intro:"El agente ya terminó. Antes de que llegue a Discord, la respuesta pasa por un control de calidad (Laya), una limpieza de secretos, el troceado para Discord, una publicación con reintentos y el envío de ficheros. Laya puede pedir reescribir, pero nunca bloquea una respuesta.",
+nodes:[
+ {id:"res",k:"data",c:0,r:2,t:"Resultado del agente",s:"texto + ficheros",d:"El texto final del turno y los ficheros que dejó en outbound."},
+ {id:"rq",k:"laya",c:1,r:2,go:"laya",t:"Laya reply_quality",code:"laya.reply_quality",s:"¿send o rewrite?",d:"¿Se puede enviar o hay que reescribir? Mezclar español con términos técnicos en inglés no obliga a reescribir. Corre en todos los turnos, también en los follow-ups.",v:[":11438","conf ≥ 0.25","rewrite ≥ 0.70"]},
+ {id:"rw",k:"fallback",c:1,r:0,t:"Reescritura",code:"_REPLY_REWRITE_PROMPT",s:"mismo chat, sin muro",d:"Se reanuda el MISMO chat con un prompt de reescritura. Discord muestra «Laya ha decidido re-redactar el mensaje (n/3)».",v:["máx. 3"]},
+ {id:"force",k:"fallback",c:2,r:0,t:"Envío forzado",s:"tras 3 reescrituras",d:"Tras 3 reescrituras: «Laya rewrite cap · force-send». Si la llamada de reescritura falla, se envía el borrador anterior."},
+ {id:"fo",k:"fallback",c:1,r:4,t:"Laya falla → enviar",s:"nunca bloquea",d:"Si Laya falla o duda, la respuesta se envía tal cual."},
+ {id:"san",k:"step",c:2,r:2,t:"Sanitizar",code:"sanitize_for_discord",s:"secretos fuera",d:"Tapa tokens de Discord, cabeceras Bearer, claves privadas SSH, líneas KEY=valor y los valores literales de los secretos del bot. Las tablas Markdown se reescriben en un formato que Discord sí muestra.",v:["[REDACTED]","tablas → bloque o lista"]},
+ {id:"header",k:"step",c:3,r:0,t:"Cabecera",s:"trazabilidad",d:"Maestro /modo · host · proyecto · runner · modelo · ask · chat id · código de salida. Cada respuesta dice de dónde viene."},
+ {id:"chunk",k:"step",c:3,r:2,t:"Trocear",code:"chunk_discord",s:"2000 caracteres",d:"Corta en mensajes de 2000 caracteres sin romper bloques de código: cierra el bloque en un mensaje y lo reabre en el siguiente.",v:["2000 car. por mensaje"]},
+ {id:"pub",k:"step",c:4,r:2,t:"Publicar",code:"deliver_text",s:"edita el estado",d:"Sustituye el mensaje de estado por la respuesta.",fb:"Si la edición falla, reintenta con espera (0,4 s y 0,8 s) y, si no, envía un mensaje nuevo con aviso.",v:["backoff 0,4 s · 0,8 s"]},
+ {id:"stuck",k:"fallback",c:4,r:4,t:"¿Sigue el spinner?",code:"status_looks_stuck",s:"relee el mensaje",d:"En hilos, tras publicar se vuelve a leer el mensaje. Si aún muestra el latido, se reintenta. Así no se pierde una respuesta detrás del spinner."},
+ {id:"outb",k:"step",c:5,r:2,t:"Adjuntar ficheros",code:"collect_outbound_files",s:"lotes de 10 · 24 MB",d:"Junta los ficheros de data/outbound/{hilo}/ y las rutas listadas en «### Outbound files». Los envía en lotes y aparta los enviados para no repetirlos.",v:["10 por mensaje","24 MB por fichero"],fb:"Sin permiso o demasiado grande: «Attachment failed»."},
+ {id:"touch",k:"data",c:6,r:2,t:"Actividad",code:"touch_activity",s:"reloj del TTL",d:"Actualiza last_activity_at del hilo: es el reloj del cierre por inactividad."},
+ {id:"luipy",k:"user",c:7,r:2,t:"Operador",s:"lee y sigue",d:"Recibe respuesta y adjuntos. Puede seguir con @Maestro, pedir un /debate o cerrar con /thread_end."}
+],
+edges:[
+ ["res","rq"],["rq","rw","rewrite","fb",{bend:-62}],["rw","rq","borrador","fb",{bend:-62}],["rw","force","3/3","fb"],["force","san","","fb"],
+ ["rq","fo","falla","fb"],["fo","san","","fb"],["rq","san","send"],["header","chunk","","alt"],["san","chunk"],
+ ["chunk","pub"],["pub","stuck","","fb",{bend:-20}],["stuck","pub","reintento","fb",{bend:-20}],["pub","outb"],["outb","touch"],["touch","luipy"]
+],
+tour:["res","res>rq","rq>san","rq>rw","rw>rq","rw>force","force>san","rq>fo","fo>san","san>chunk","header>chunk","chunk>pub","pub>stuck","stuck>pub","pub>outb","outb>touch","touch>luipy"]
+};
+
+/* ───────────────────────── 7 · CIERRE ───────────────────────── */
+D.cierre={name:"Cierre y mantenimiento",short:"Cierre",th:[1],
+intro:"Cerrar un hilo no es borrarlo sin más: hay resumen, exactamente UNA nota Redmine, limpieza de ficheros/schedules y borrado. /doc_and_thread_end hace antes un chequeo doc en Redmine y cierra como clean:Yes. En segundo plano: idle, purga de adjuntos, ticker de schedules y reinicio con guardia.",
+regions:[{c0:3,r0:4.75,c1:7,r1:5,label:"en segundo plano"}],
+nodes:[
+ {id:"te",k:"user",c:0,r:1,t:"/thread_end [clean]",s:"dentro del hilo",d:"clean = No (completo) · Yes (sin Redmine) · Super (sin Redmine ni LLM, solo referencia) · Ultra (en silencio, solo borra). También borra schedules atados al hilo."},
+ {id:"docEnd",k:"user",c:0,r:0,t:"/doc_and_thread_end",code:"_run_doc_and_thread_end",s:"doc check → clean:Yes",d:"Solo dentro del hilo. Encola un turno de comprobación doc/estado (opcional note), y si sale bien cierra como /thread_end clean:Yes: resumen LLM, sin nota Redmine de cierre."},
+ {id:"idle",k:"step",c:0,r:3,t:"Cierre por inactividad",code:"_idle_sweep_loop",s:"7d → doc_and_thread_end",d:"Una vez al día (y ~60 s tras arrancar) revisa last_activity_at. Idle ≥7d → cierre vía /doc_and_thread_end (doc check + clean:Yes). Si Cursor está sin cuota, el sweep aborta y deja hilos abiertos. Ocupados se saltan.",v:["cada 24 h","7 días","abort si cuota"],th:[1]},
+ {id:"rfail",k:"fallback",c:0,r:5,t:"Botón End thread",code:"ResumeFailView",s:"desde la recuperación",d:"El tercer botón del menú de recuperación cierra el hilo directamente."},
+ {id:"mode",k:"decision",c:1,r:2,t:"¿Qué modo?",code:"normalize_thread_end_clean",s:"No · Yes · Super · Ultra",d:"Decide qué partes del cierre se ejecutan."},
+ {id:"llm",k:"agent",c:2,r:1,t:"Resumen con LLM",code:"_summarize_persist_session",s:"hasta 50 mensajes",d:"Lee hasta 50 mensajes del hilo y pide un resumen, con un límite de 120 segundos.",v:["120 s","50 mensajes"],fb:"Si falla o tarda: resumen de referencia sin LLM."},
+ {id:"ref",k:"step",c:2,r:2,t:"Resumen de referencia",code:"_reference_close_summary",s:"sin LLM",d:"Tarjeta compacta generada sin modelo. Se usa en modo Super o como fallback del resumen con LLM."},
+ {id:"target",k:"decision",c:3,r:1,t:"¿Nota Redmine? ¿A qué ticket?",code:"resolve_close_note_issue_id",s:"exactamente una",d:"Con clean=No hay nota; con Yes se salta y se pasa al resumen. Una sola nota, en este orden: 1) ticket hub del catálogo (o KM0 #7594); 2) ticket principal mencionado en el hilo; 3) Maestro #8066 si es producto Maestro o sin proyecto; 4) Lost & Found #8077. Nunca una nota por cada #id citado.",v:["hub → mención → #8066 → #8077"]},
+ {id:"rm",k:"ext",c:4,r:0,t:"Nota Redmine",code:"post_session_close_notes",s:"MaestroBot por API",d:"El bot llama a la API REST de Redmine directamente, sin agente. Inglés ASD-STE100, Textile, collapse con el sello del chat."},
+ {id:"parent",k:"ext",c:4,r:2,t:"Resumen en el canal padre",code:"_post_close_summary",s:"salvo Ultra",d:"Publica el resumen en el canal home, con un pie que enlaza la nota de Redmine si se publicó."},
+ {id:"purge",k:"step",c:5,r:2,t:"Limpiar",code:"sessions.close · purge_thread_*",s:"cola, sesión, ficheros, schedules",d:"Vacía la cola, cierra el SessionRecord, borra adjuntos/outbound del hilo y elimina schedules con ese thread_id (no reopen)."},
+ {id:"del",k:"step",c:6,r:2,t:"Borrar el hilo",code:"thread.delete",s:"fin de la sesión",d:"Borra el hilo de Discord.",fb:"Si Discord no deja borrarlo: se archiva y se bloquea."},
+ {id:"attTTL",k:"step",c:3,r:5,t:"Purga de adjuntos",code:"_attachment_cleanup_loop",s:"cada hora · 72 h",d:"Cada hora, y al arrancar, borra los adjuntos con más de 72 horas.",v:["cada 1 h","> 72 h"]},
+ {id:"ticker",k:"step",c:4,r:5,t:"Schedule ticker",code:"_schedule_loop",s:"~60 s · UTC",d:"Dentro del daemon: due() → fire. Acciones discord_post / redmine_note / script / thread_prompt. Hilo muerto → borra la entry.",go:"guts",th:[1]},
+ {id:"restart",k:"step",c:5,r:5,t:"Reinicio con guardia",code:"restart_guard",s:"solo Luipy",d:"/restart_maestro es solo para Luipy. Si hay agentes o hilos ocupados, se bloquea (salvo force). El reinicio se programa con un timer de systemd fuera del proceso, con 8 s de retardo. Los agentes nunca reinician: solo dejan la marca restart-pending.",v:["8 s de retardo","bloquea si hay agentes"]},
+ {id:"pending",k:"data",c:6,r:5,t:"restart-pending",s:"cambios esperando",d:"Marca que ven /help y el operador: hay cambios de código esperando un reinicio."}
+],
+edges:[
+ ["docEnd","mode","→ clean:Yes","alt"],["te","mode"],["idle","docEnd","TTL→doc","alt"],["rfail","mode"],
+ ["mode","llm","No · Yes"],["mode","ref"],["mode","purge","Ultra","alt",{sa:"b",sb:"b",k:150}],
+ ["llm","ref","falla","fb"],["llm","target"],["ref","target","","alt"],["ref","parent","Super"],
+ ["target","rm","No"],["target","parent","Yes"],["rm","parent","pie"],["parent","purge"],["purge","del"],["restart","pending","","alt"]
+],
+tour:["te","docEnd","docEnd>mode","te>mode","idle>docEnd","rfail>mode","mode>llm","llm>target","target>rm","rm>parent","target>parent","llm>ref","mode>ref","ref>parent","mode>purge","parent>purge","purge>del","attTTL","ticker","restart","restart>pending"]
+};
+
+/* ───────────────────────── 8 · LAYA ───────────────────────── */
+D.laya={name:"Laya: el plano de decisión",short:"Laya",th:[1,3],
+intro:"Laya son modelos pequeños y locales en amvara8 que contestan preguntas cerradas: una opción y una confianza. No ejecuta código, no habla con la flota y no es el agente. Maestro le pregunta en tres momentos concretos y siempre puede seguir sin ella.",
+nodes:[
+ {id:"maestro",k:"step",c:0,r:2,t:"Maestro (lu-zero)",code:"LayaClient",s:"limpia secretos antes",d:"Antes de preguntar, quita los secretos del texto (scrub_laya_state)."},
+ {id:"notlaya",k:"data",c:0,r:0,t:"Qué NO es Laya",s:"para no confundir",d:"No es cursor-agent. No es /debate (eso es otro cursor-agent con gpt-5.6-sol). No es el Ollama de chat (:11434) ni amvara-ai."},
+ {id:"ssh",k:"step",c:1,r:2,t:"ssh amvara8 + curl",code:"_post_ssh_curl",s:"sin puertos expuestos",d:"Entra por SSH y llama a 127.0.0.1 dentro de amvara8. No hace falta abrir puertos. Alternativa: MAESTRO_LAYA_URL directo."},
+ {id:"fo",k:"fallback",c:1,r:4,t:"Fail-open",s:"Laya no es crítica",d:"Si Laya falla, tarda o duda, Maestro sigue: heurísticas, texto o envío directo. Laya nunca es un punto único de fallo.",th:[1]},
+ {id:"ollaya",k:"host",c:2,r:2,t:"ollaya (amvara8)",code:"POST /api/decide",s:"choice + confidence",d:"Un binario aparte que recibe model + state + questions y devuelve, por pregunta, una opción y una confianza."},
+ {id:"g1",k:"laya",c:4,r:0,t:"session_mode",code:":11435 · laya:multilingual",s:"¿/ca o /ca_persist?",d:"Primera entrada en lenguaje natural: ¿pregunta de un tiro o trabajo en hilo?",v:["conf ≥ 0.30"]},
+ {id:"g2",k:"laya",c:4,r:1,t:"catalog_project",code:":11437 · fine-tune",s:"¿qué proyecto?",d:"Elige un proyecto de la lista corta, o none.",v:["conf ≥ 0.45"]},
+ {id:"g3",k:"laya",c:4,r:3,t:"reply_quality",code:":11438",s:"¿send o rewrite?",d:"Revisa la respuesta antes de publicarla.",v:["conf ≥ 0.25","rewrite ≥ 0.70","máx. 3"]},
+ {id:"g4",k:"fallback",c:4,r:4,t:"harm_intent (apagado)",code:":11436",s:"bloqueo desactivado",d:"Clasificador de daño en 3 vías. El bloqueo está apagado porque daba falsos positivos con el español de operaciones. Si se activa, exige confianza ≥ 0.85. Hoy la frontera real es la allowlist.",v:["HARM_BLOCK = 0"]},
+ {id:"w1",k:"step",c:5,r:0,go:"entrada",t:"Cuándo: 1er mensaje NL",s:"sin ruta rápida",d:"Solo si no hay ruta rápida. Los slash y los follow-ups no preguntan el modo."},
+ {id:"w2",k:"step",c:5,r:1,go:"proyecto",t:"Cuándo: atar proyecto",s:"/ca y nueva sesión",d:"En /ca y al abrir /ca_persist."},
+ {id:"w3",k:"step",c:5,r:3,go:"entrega",t:"Cuándo: cada respuesta",s:"también en follow-ups",d:"Antes de publicar cada respuesta. Es el único gate que corre en todos los turnos."},
+ {id:"over",k:"decision",c:6,r:0.5,t:"Laya no tiene la última palabra",s:"el texto la corrige",d:"Una pregunta corta gana a un voto de «persist». Un alias claro o un #ticket ganan a un proyecto mal elegido. Laya propone, Maestro decide."}
+],
+edges:[
+ ["maestro","ssh"],["ssh","ollaya"],["ssh","fo","error","fb"],
+ ["ollaya","g1"],["ollaya","g2"],["ollaya","g3"],["ollaya","g4","","alt"],
+ ["g1","w1"],["g2","w2"],["g3","w3"],["w1","over","","alt"],["w2","over","","alt"]
+],
+tour:["notlaya","maestro","maestro>ssh","ssh>ollaya","ollaya>g1","g1>w1","ollaya>g2","g2>w2","w1>over","ollaya>g3","g3>w3","ollaya>g4","ssh>fo"]
+};
+
+/* ───────────────────────── 9 · FLOTA ───────────────────────── */
+const AR=[0,0.833,1.667,2.5,3.333,4.167,5];
+D.flota={name:"Flota: 10 hosts con oficio",short:"Flota",th:[3],compact:true,
+intro:"cursor-agent siempre corre en lu-zero. Para todo lo demás, el catálogo dice qué vive en cada host y con qué alias SSH se llega. Maestro no adivina servidores: delega el trabajo al host que tiene ese oficio.",
+regions:[{c0:0,r0:0.75,c1:1,r1:4.75,label:"lu"},{c0:3,r0:0,c1:3,r1:5,label:"amvara"}],
+nodes:[
+ {id:"agent",k:"agent",c:0,r:2.5,t:"cursor-agent",s:"corre en lu-zero",d:"El único sitio donde corre el agente. Desde aquí, todo es SSH, MCP o API."},
+ {id:"luzero",k:"host",c:1,r:2.5,t:"lu-zero · casa",s:"Maestro · webs · túnel home",d:"24 proyectos: Maestro, webs (Serra, LLJA, Helio3, ldeluipy.es), vault, tor, automail, archify, cdmon-dns, ops + webs; Google stack en región All-in «Google Luipy», mms, octopus, howtohome y howtocmdip.",v:["24 proyectos"]},
+ {id:"luone",k:"host",c:1,r:0.833,t:"lu-one",s:"Minecraft en vivo",d:"Withered Nexus en vivo, Jarvys (también dentro del juego) y mc-web. El Minecraft de lu-zero es solo copia de seguridad.",v:["5 proyectos"]},
+ {id:"luoracle",k:"host",c:1,r:4.167,t:"lu-oracle",s:"VM Oracle · poca RAM",d:"Máquina pequeña de Oracle. Solo mantenimiento catalogado.",v:["1 proyecto"]},
+ {id:"home",k:"ext",c:0,r:4.5,t:"PC de casa",s:"túnel SSH inverso",d:"Se llega con el pack howtohome (túnel SSH inverso). Ahí viven helio-3-the-lab y helio3-moon."},
+ {id:"a2",k:"host",c:3,r:AR[0],t:"amvara2 · hub + navegador",s:"GitLab · HAProxy · chrome-mcp",d:"amvara.de, econsultants, GitLab, HAProxy, Sentry y chrome-mcp: el navegador real preferido de Maestro.",v:["7 proyectos"]},
+ {id:"a3",k:"host",c:3,r:AR[1],t:"amvara3 · tracker",s:"Redmine · SSO KM0",d:"Redmine, HAProxy, bases de datos auxiliares y el Keycloak de KM0 (SSO).",v:["5 proyectos"]},
+ {id:"a4",k:"host",c:3,r:AR[2],t:"amvara4 · puente",s:"puente SSH · Ultron",d:"amvarabridge (puente SSH), Ultron (la referencia de API para Redmine), d-writer y su-portfolio.",v:["5 proyectos"]},
+ {id:"a6",k:"host",c:3,r:AR[3],t:"amvara6 · Selenium",s:"navegador de reserva",d:"Chrome con Selenium y noVNC: el navegador de reserva cuando chrome-mcp no basta.",v:["2 proyectos"]},
+ {id:"a8",k:"host",c:3,r:AR[4],t:"amvara8 · IA + VPN",s:"Laya · Ollama · VPN",d:"Laya (ollaya y sidecars), Ollama, amvara-ai (solo inspección), alh y la VPN (OpenVPN + WireGuard) hacia CMDIP.",v:["6 proyectos"]},
+ {id:"a9",k:"host",c:3,r:AR[5],t:"amvara9 · POS",s:"Satisfecho POS",d:"Satisfecho POS: Angular, FastAPI y Postgres.",v:["2 proyectos"]},
+ {id:"a10",k:"host",c:3,r:AR[6],t:"amvara10 · KM0",s:"OpenCloud · mail · web",d:"KM0 web, mail y auth, OpenCloud (el hangar de Maestro) y sunday-updates.",v:["6 proyectos"]},
+ {id:"cmdip",k:"ext",c:5,r:AR[4],go:"cmdip",t:"CMDIP",s:"Cognos · solo auditoría",d:"No es un host del catálogo: se llega a través de la VPN de amvara8."},
+ {id:"browser",k:"step",c:5,r:AR[0],t:"Navegador",s:"chrome-mcp → Selenium",d:"Oficio repartido: chrome-mcp en amvara2 primero, Selenium en amvara6 si hace falta."},
+ {id:"hangar",k:"step",c:5,r:AR[6],t:"Hangar + correo",s:"OpenCloud · KM0 mail",d:"Ficheros que sobreviven a Discord y buzones KM0, ambos en amvara10."},
+ {id:"tracker",k:"step",c:5,r:AR[1],t:"Trazabilidad",s:"notas Redmine",d:"Las notas de MaestroBot (en sesión y de cierre) acaban en el Redmine de amvara3."},
+ {id:"brain",k:"step",c:5,r:AR[3],go:"laya",t:"Decisión e IA local",s:"Laya · Ollama",d:"Los votos de Laya y los modelos de Ollama para /ca_model viven en amvara8."}
+],
+edges:[
+ ["agent","luzero"],["luzero","luone","","main"],["luzero","luoracle"],["luzero","home","howtohome","alt"],
+ ["luzero","a2"],["luzero","a3"],["luzero","a4"],["luzero","a6"],["luzero","a8"],["luzero","a9"],["luzero","a10"],
+ ["a2","browser"],["a6","browser","reserva","fb",{sa:"r",sb:"l"}],["a3","tracker"],["a8","brain"],["a8","cmdip","VPN"],["a10","hangar"]
+],
+tour:["agent>luzero","luzero>luone","luzero>luoracle","luzero>home","luzero>a2","a2>browser","luzero>a3","a3>tracker","luzero>a4","luzero>a6","a6>browser","luzero>a8","a8>brain","a8>cmdip","luzero>a9","luzero>a10","a10>hangar"]
+};
+
+/* ───────────────────────── 10 · CMDIP ───────────────────────── */
+D.cmdip={name:"CMDIP: llegar a Cognos",short:"CMDIP",th:[3],
+intro:"CMDIP es una red corporativa (Cognos) que no está en la flota. Maestro llega con un pack de contexto y unos scripts, saltando por la VPN de amvara8 y un bastión. La postura por defecto es solo lectura: cualquier cambio necesita confirmación explícita.",
+nodes:[
+ {id:"agent",k:"agent",c:0,r:2,t:"cursor-agent",s:"en lu-zero",d:"El agente del turno, con el proyecto howtocmdip atado (o por alias fuerte: «Cognos», «CMDIP»)."},
+ {id:"pack",k:"data",c:1,r:2,t:"Pack howtocmdip",code:"skill + CONTEXT.md",s:"cómo llegar y qué no tocar",d:"Skill y contexto en lu-zero: hosts, rutas, postura de auditoría. No es un host normal del catálogo.",th:[2]},
+ {id:"script",k:"step",c:2,r:2,t:"cmdip_ssh.sh",code:"scripts/cmdip_ssh.sh",s:"alias → salto SSH",d:"Envuelve el SSH: alias cortos (cmdip-cog01, cmdip-cog02, cmdip-cog-b01, cmdip-lb01, cmdip-lb02) y el salto por el bastión. La contraseña vive en un .env local y nunca sale a Discord."},
+ {id:"health",k:"fallback",c:2,r:4,t:"Healthcheck + recover",code:"cmdip_healthcheck.sh",s:"diagnóstico seguro",d:"healthcheck revisa en solo lectura toda la ruta (amvara8, bastión, VPN, puertos). bridge_recover por defecto es dry-run; con --apply solo reinicia el cliente VPN del bastión, nunca el servidor de amvara8."},
+ {id:"vpn",k:"host",c:3,r:2,t:"amvara8 · VPN",s:"OpenVPN + WireGuard",d:"Salto 1: amvara8 mantiene la VPN (OpenVPN tun0 y WireGuard wg0) hacia la red de CMDIP."},
+ {id:"fw",k:"ext",c:4,r:2,t:"amvfirewall",s:"bastión",d:"Salto 2: el bastión. Usuario de solo lectura."},
+ {id:"cog",k:"ext",c:5,r:1,t:"Servidores Cognos",s:"cog01 · cog02 · cog-b01",d:"Los servidores de Cognos. Inspección y auditoría."},
+ {id:"lb",k:"ext",c:5,r:3,t:"Balanceadores",s:"lb01 · lb02",d:"Los balanceadores de carga. Misma ruta, mismo cuidado."},
+ {id:"audit",k:"step",c:6,r:2,t:"Solo auditoría",s:"postura por defecto",d:"Leer, comparar, informar. No se cambia nada por defecto."},
+ {id:"confirm",k:"user",c:7,r:2,t:"Cambio = confirmación",s:"explícita del operador",d:"Cualquier cambio requiere una confirmación clara del operador, con alcance concreto."}
+],
+edges:[
+ ["agent","pack"],["pack","script"],["pack","health","diagnóstico","fb"],["script","vpn"],["health","vpn","solo lectura","fb"],
+ ["vpn","fw"],["fw","cog"],["fw","lb"],["cog","audit"],["lb","audit"],["audit","confirm"]
+],
+tour:["agent>pack","pack>script","script>vpn","vpn>fw","fw>cog","fw>lb","cog>audit","audit>confirm","pack>health","health>vpn"]
+};
+
+/* ───────────────────────── 11 · DEBATE ───────────────────────── */
+D.debate={name:"/debate: un segundo agente critica el plan",short:"Debate",th:[3],
+intro:"/debate pone a prueba el último plan de Maestro con un segundo cursor-agent efímero (gpt-5.6-sol), hasta 3 rondas. Las correcciones se hacen en un chat aparte: el chat del hilo no se toca. No es Laya ni la API de OpenAI.",
+nodes:[
+ {id:"cue",k:"user",c:0,r:2,t:"/debate (solo slash)",s:"dentro de un hilo",d:"Solo el slash /debate dentro del hilo (v0.6: cues NL desactivados). Entra en la cola como un turno más. Brief en inglés → peer gpt-5.6-sol."},
+ {id:"plan",k:"step",c:1,r:2,t:"Último plan de Maestro",code:"_fetch_last_maestro_plan",s:"ignora mensajes de estado",d:"Busca el último mensaje de Maestro que no sea de estado o spinner."},
+ {id:"noplan",k:"fallback",c:1,r:4,t:"No hay plan",s:"pide uno antes",d:"«Debate · no Maestro plan message found»: primero hay que pedirle un plan a Maestro."},
+ {id:"ws",k:"step",c:2,r:2,t:"Workspace temporal",code:"prepare_debate_workspace",s:"AGENTS.md + reglas + plan",d:"Carpeta temporal con AGENTS.md, las reglas del peer, INPUT.md y plan_current.md (sin secretos), más críticas previas y restricciones del operador."},
+ {id:"peer",k:"agent",c:3,r:2,t:"Peer gpt-5.6-sol",code:"call_cursor_agent_session",s:"efímero, sin --resume",d:"Un cursor-agent nuevo en cada ronda. Puede buscar documentación en la web y devuelve un veredicto en JSON."},
+ {id:"verdict",k:"decision",c:4,r:2,t:"¿Plan OK?",code:"parse_debate_verdict",s:"ok · críticas",d:"Lee el veredicto del peer: aprobado, o críticas con propuesta de cambios."},
+ {id:"bad",k:"fallback",c:4,r:0,t:"Veredicto ilegible",s:"se para limpio",d:"Si el JSON no se puede leer, el debate termina con el plan actual."},
+ {id:"apply",k:"agent",c:4,r:4,t:"Revisor (chat aparte)",code:"build_debate_apply_prompt",s:"nunca el chat del hilo",d:"Un chat creado solo para el debate reescribe el plan con las críticas. El chat persistente del hilo no se toca."},
+ {id:"rounds",k:"data",c:3,r:4,t:"Ronda n de 3",s:"críticas acumuladas",d:"Las críticas se acumulan para la siguiente ronda. Tras la ronda 3 se pasa a la respuesta final aunque queden críticas.",v:["máx. 3 rondas"]},
+ {id:"final",k:"step",c:5,r:2,t:"Respuesta final",code:"format_final_debate_reply",s:"decisiones + cambios",d:"El operador ve las decisiones y los cambios del plan, no el volcado del peer."},
+ {id:"clean",k:"step",c:6,r:2,t:"Limpieza",code:"cleanup_debate_workspace",s:"borra el temporal",d:"Borra la carpeta temporal del debate."}
+],
+edges:[
+ ["cue","plan"],["plan","noplan","no hay","fb"],["plan","ws"],["ws","peer"],["peer","verdict"],
+ ["verdict","final","ok"],["verdict","apply","críticas"],["apply","rounds"],["rounds","ws","ronda n+1"],["rounds","final","","main",{sa:"t",sb:"b"}],
+ ["verdict","bad","ilegible","fb"],["bad","final","","fb"],["final","clean"]
+],
+tour:["cue","cue>plan","plan>noplan","plan>ws","ws>peer","peer>verdict","verdict>apply","apply>rounds","rounds>ws","verdict>final","rounds>final","verdict>bad","bad>final","final>clean"]
+};
+
+/* ───────────────────────── · GUTS ───────────────────────── */
+D.guts={name:"Guts: tripas técnicas",short:"Guts",th:[2,3],
+W:2100,H:2000,
+intro:"Contratos internos de Maestro (ficheros, colas, prompts, guards, schedules). Candidatos a subir a All-in cuando Luipy lo diga. Sessions ya tiene diagrama propio; aquí el mapa técnico compacto. Frames sin solape.",
+regions:[
+ {c0:0.0,r0:0.0,c1:5.2,r1:2.8,label:"sessions"},
+ {c0:6.4,r0:0.0,c1:11.2,r1:2.8,label:"cola · turno"},
+ {c0:0.0,r0:3.8,c1:5.2,r1:6.4,label:"ficheros Discord"},
+ {c0:6.4,r0:3.8,c1:11.2,r1:6.4,label:"inyección · modelos"},
+ {c0:0.0,r0:7.4,c1:5.2,r1:9.8,label:"Laya · NL router"},
+ {c0:6.4,r0:7.4,c1:11.2,r1:11.0,label:"idle · restart · Redmine"},
+ {c0:0.0,r0:11.8,c1:5.2,r1:13.6,label:"daemon runtime"},
+ {c0:6.4,r0:12.05,c1:11.2,r1:14.2,label:"schedules"}
+],
+nodes:[
+ /* daemon */
+ {id:"gDaemon",k:"host",c:0.3,r:12.2,t:"maestro.service",code:"systemd · python -m maestro",s:"siempre vivo",d:"Núcleo en lu-zero: proceso largo que escucha Discord, posee sessions.json, colas, idle sweep y ticker de schedules. Distinto de cursor-agent (turno). Restart=on-failure; reinicio manual solo operador.",th:[1]},
+ {id:"gLog",k:"data",c:2.0,r:12.2,t:"maestro.log",code:"WorkingDirectory",s:"stdout/err",d:"Logs del daemon en /root/bots/maestro/maestro.log. .env inyectado por EnvironmentFile."},
+ {id:"gVenv",k:"data",c:3.6,r:12.2,t:".venv",s:"ExecStart",d:"Corre con el venv del repo: .venv/bin/python -m maestro. PYTHONPATH=/root/bots/maestro."},
+
+ /* schedules */
+ {id:"gSchedReg",k:"data",c:6.7,r:12.2,t:"registry.json",code:"data/schedules/",s:"+ runs.jsonl",d:"Store durable UTC (#8524). No editar a mano: CLI o /schedule. Reinicio-safe.",go:"cierre",th:[1]},
+ {id:"gTick",k:"step",c:8.3,r:12.2,t:"Ticker ~60s",code:"_schedule_loop",s:"due → fire",d:"Loop asyncio en el daemon. Recupera stale running al arrancar. Serializa fires."},
+ {id:"gAct",k:"decision",c:9.8,r:12.2,t:"Acciones",s:"4 tipos",d:"discord_post · redmine_note · script (allowlist) · thread_prompt (necesita hilo persist)."},
+ {id:"gSchedCli",k:"user",c:6.7,r:13.4,t:"/schedule · CLI",code:"maestro_schedule.py",s:"NL schedule_*",d:"Slash list/add/pause/resume/remove/run/next. Agentes: CLI add/list/remove. how UTC: every/at/in/on."},
+ {id:"gSchedSig",k:"agent",c:8.3,r:13.4,t:"DONE / STOP",code:"SCHEDULE_*",s:"thread_prompt",d:"Envelope del runtime; el agente emite SCHEDULE_DONE o SCHEDULE_STOP. El daemon borra la entry y avisa en home."},
+ {id:"gSchedOrph",k:"fallback",c:9.8,r:13.4,t:"Hilo muerto",s:"borra entry",d:"Si el thread_id ya no existe o /thread_end: elimina schedules atados. No reopen.",go:"cierre"},
+
+ /* sessions */
+ {id:"gFile",k:"data",c:0.3,r:0.4,t:"sessions.json",code:"data/sessions.json",s:"memoria en disco",d:"JSON que mapea thread_id (hilo Discord) → SessionRecord (cursor_chat_id…). Sin ese enlace no hay --resume. {updated_at, sessions:{…}}. Atomic write. No RAG.",v:["thread_id → chatId","active|closed"],go:"sesion",th:[2]},
+ {id:"gRec",k:"data",c:1.8,r:0.4,t:"SessionRecord",code:"maestro/sessions.py",s:"schema",d:"thread_id, cursor_chat_id, workspace, project_id, host, owner_id, parent_channel_id, status, cursor_model, last_activity_at, mentioned_issue_ids, thread_name…"},
+ {id:"gActive",k:"decision",c:3.4,r:0.4,t:"¿Activa?",code:"sessions.get_active",s:"solo active",d:"Solo hilos con sesión active siguen con follow-up. Closed ya no reanuda."},
+ {id:"gResume",k:"agent",c:4.6,r:0.4,t:"Reanudar chat",code:"resume_chat_id",s:"mismo chat",d:"Sigue el mismo chat de Cursor guardado en el registro (no crea uno nuevo).",go:"sesion"},
+ {id:"gUpsert",k:"step",c:1.8,r:1.8,t:"upsert / close",code:"SessionStore",s:"alta · cierre",d:"/ca_persist escribe; /thread_end o idle → status=closed."},
+ {id:"gTouch",k:"step",c:3.4,r:1.8,t:"touch_activity",code:"touch_activity",s:"reloj idle",d:"Al vaciar la cola del hilo, actualiza last_activity_at."},
+
+ /* cola · turno */
+ {id:"gQueue",k:"data",c:6.7,r:0.4,t:"Cola por hilo",code:"thread_queue.py",s:"FIFO",d:"Un worker por hilo, mensajes en orden, máx. 5 esperando. Otros hilos en paralelo.",go:"turno",th:[3]},
+ {id:"gBusy",k:"decision",c:8.3,r:0.4,t:"¿Ocupado?",s:"espera o corre",d:"Si el hilo ya tiene agente, el mensaje espera en cola. Si la cola está llena (5), se rechaza."},
+ {id:"gDrop",k:"fallback",c:9.8,r:0.4,t:"Vaciar cola",code:"drop_pending",s:"Stop",d:"Stop corta solo este hilo y tira los mensajes pendientes. Otros hilos siguen."},
+ {id:"gSoft",k:"fallback",c:6.7,r:1.8,t:"Muro blando 25m",code:"SoftWallTimeout",s:"checkpoint",d:"Solo en hilos: a los 25 min pausa, pide un checkpoint y sigue el mismo chat. Cola intacta. Máx. 2.",go:"turno"},
+ {id:"gHard",k:"fallback",c:8.3,r:1.8,t:"Muro duro 60m",s:"tope",d:"A la hora corta el turno y vacía la cola. Ofrece reintentar, nuevo chat o cerrar."},
+ {id:"gFail",k:"fallback",c:9.8,r:1.8,t:"Menú recuperación",s:"3 botones",d:"Tras error o timeout: reencolar el último texto, abrir chat nuevo en el mismo hilo, o cerrar."},
+
+ /* ficheros Discord */
+ {id:"gAttIn",k:"data",c:0.3,r:4.2,t:"attachments/",code:"data/attachments/{hilo}",s:"entra · cita · embeds",d:"Adjuntos Discord → disco + rutas al pedido. Cita: texto y embeds APP (fields); skip preview web; sin imágenes de embed.",go:"entrega"},
+ {id:"gAttOut",k:"data",c:1.8,r:4.2,t:"outbound/",code:"data/outbound/{hilo}",s:"sale",d:"El agente deja PNG/PDF/HTML/… Maestro adjunta al publicar. Sin secretos.",go:"entrega",th:[2]},
+ {id:"gSan",k:"step",c:3.4,r:4.2,t:"Sanitize",code:"sanitize_for_discord",s:"limpieza salida",d:"Quita tokens/claves y adapta tablas al móvil Discord antes de publicar.",go:"entrega"},
+ {id:"gChunk",k:"step",c:4.6,r:4.2,t:"Troceo",code:"chunk_discord",s:"≤2000",d:"Parte textos largos para Discord. Si hay bloques de código, los cierra y reabre entre trozos."},
+ {id:"gPub",k:"step",c:1.8,r:5.6,t:"Publicar",s:"reintentos",d:"Envía chunks + adjunta outbound. Laya calidad puede pedir rewrite (fail-open)."},
+ {id:"gPurge",k:"step",c:3.4,r:5.6,t:"Purga 72h",code:"purge_thread_*",s:"adjuntos",d:"Limpieza de attachments/outbound viejos tras cierre / TTL."},
+
+ /* inyección · modelos */
+ {id:"gTpl",k:"data",c:6.7,r:4.2,t:"Plantilla CA",code:"prompts/ca-lu-zero.md",s:"1er turno",d:"Prompt orquestador completo: hosts, safety, skills gate. Solo primer turno o tras reinicio."},
+ {id:"gCtx",k:"data",c:8.3,r:4.2,t:"Session context",code:"_ca_session_context",s:"cada turno",d:"Usuario, host, idioma, outbound path, hub RM, autoagents, CONTEXT.md (≤6000).",th:[2]},
+ {id:"gInj",k:"step",c:9.8,r:4.2,t:"Inyección",s:"prompt final",d:"Monta el prompt del turno: plantilla (si toca) + contexto de sesión + tu mensaje. Eso come el agente.",go:"turno"},
+ {id:"gMod",k:"decision",c:6.7,r:5.6,t:"cursor_models",code:"cursor_models.py",s:"whitelist",d:"Auto / Opus 4.8 / 5.5 / gemma4 / qwen. Inválido → Auto.",go:"turno"},
+ {id:"gOll",k:"host",c:8.3,r:5.6,t:"Ollama túnel",code:"ensure_ollama_reachable",s:"a8",d:"Si modelo local: comprueba Ollama; si cae, lanza túnel SSH a amvara8."},
+ {id:"gRun",k:"agent",c:9.8,r:5.6,t:"call_cursor_agent",code:"cursor_agent.py",s:"--print --yolo",d:"MAESTRO_AGENT=1. --resume si persist. --mode ask si ASK MODE."},
+
+ /* Laya · NL */
+ {id:"gWake",k:"decision",c:0.3,r:7.8,t:"Wake",s:"¿despierta?",d:"Puerta: ¿el mensaje despierta a Maestro? En hilo hace falta @Maestro al inicio; solo responder al bot no vale.",go:"entrada"},
+ {id:"gSlash",k:"user",c:1.8,r:7.8,t:"Slash bypass",s:"14 cmds",d:"Slash salta el router NL y va al handler directo (incl. /schedule)."},
+ {id:"gHeur",k:"fallback",c:3.4,r:7.8,t:"Heurística",s:"modo por texto",d:"Sin Laya o si duda: pregunta corta → un tiro; plan → hilo. Si no encaja → Router NL."},
+ {id:"gNL",k:"agent",c:4.6,r:7.8,t:"Router NL",code:"cursor-agent JSON",s:"elige comando",d:"Agente corto que elige comando (también schedule_add/list/remove). Si falla → abre hilo con el texto."},
+ {id:"gLaya",k:"laya",c:0.3,r:9.0,t:"Laya",code:"laya.py",s:"fail-open",d:"Votos Harm / Modo / Proyecto / Calidad. No ejecuta. Si cae, Maestro sigue.",go:"laya"},
+ {id:"gSoftM",k:"fallback",c:2.5,r:9.0,t:"Soft-maestro",s:"no confundir bot",d:"Si Laya elige «maestro» pero el texto no habla del bot → none."},
+
+ /* idle · restart · RM */
+ {id:"gIdle",k:"step",c:6.7,r:7.8,t:"Idle sweep 7d",code:"list_idle_active",s:"→ doc_and_thread_end",d:"active + last_activity_at ≥7d → /doc_and_thread_end. Abort si Cursor sin cuota.",go:"cierre"},
+ {id:"gPend",k:"fallback",c:8.3,r:7.8,t:"restart-pending",code:"data/restart-pending",s:"marca",d:"Tras cambio de runtime: touch flag. Nunca systemctl desde el agente."},
+ {id:"gRest",k:"user",c:9.8,r:7.8,t:"/restart_maestro",code:"restart_guard",s:"solo Luipy",d:"Espera agentes idle (salvo force). Timer systemd 8s. Agentes no reinician.",go:"cierre"},
+ {id:"gNote",k:"ext",c:6.7,r:9.0,t:"Close note ×1",code:"redmine-notes",s:"MaestroBot",d:"Al cerrar: 1 journal. Hub catálogo → ticket citado → #8066/#8077. No fan-out.",go:"cierre",th:[2]},
+ {id:"gStamp",k:"data",c:8.5,r:9.0,t:"cursor-stamp",s:"8 hex chatId",d:"Collapse Textile: Title · Project · primeros 8 hex del cursor_chat_id (no issue id)."},
+ {id:"gClean",k:"decision",c:10.0,r:9.0,t:"Modos clean",s:"Yes · Super · Ultra",d:"Yes: cierra sin nota Redmine. Super: sin nota ni resumen LLM. Ultra: borra el hilo en silencio."},
+ {id:"gLive",k:"fallback",c:7.8,r:10.2,t:"Docroot vivo",code:"maestro-live-docroot-deploy",s:"escribir = deploy",d:"Si el path del proyecto es la web en producción, tocar ficheros es desplegar. Trabaja en worktree hasta que autorices el deploy; en modo solo lectura, nunca."}
+],
+edges:[
+ ["gFile","gRec"],["gRec","gActive"],["gActive","gResume"],["gUpsert","gFile","","alt"],["gTouch","gFile","","alt"],
+ ["gQueue","gBusy"],["gBusy","gDrop","stop","fb"],["gQueue","gSoft","25m","fb"],["gSoft","gHard","tope","fb"],["gHard","gFail","","fb"],
+ ["gAttIn","gAttOut","hilo","alt"],["gAttOut","gPub"],["gSan","gChunk"],["gChunk","gPub"],["gPub","gPurge","cierre","alt"],
+ ["gTpl","gInj","1er","alt"],["gCtx","gInj","siempre"],["gInj","gRun"],["gMod","gRun"],["gMod","gOll","local","alt"],["gOll","gRun","túnel ok","fb"],
+ ["gWake","gSlash","","alt"],["gWake","gHeur","","fb"],["gHeur","gNL","","fb"],["gLaya","gSoftM","","fb"],
+ ["gIdle","gNote","","alt"],["gPend","gRest"],["gNote","gStamp","","alt"],["gNote","gClean","","alt"],
+ ["gRest","gLive","deploy","alt"],["gResume","gQueue","follow-up","alt"],["gActive","gIdle","TTL","alt"],
+ ["gDaemon","gFile","posee","alt"],["gDaemon","gQueue","posee","alt"],["gDaemon","gIdle","sweep","alt"],
+ ["gDaemon","gLog","","alt"],["gDaemon","gVenv","","alt"],["gDaemon","gPend","marca","alt"],["gDaemon","gRest","reinicio","alt"],
+ ["gDaemon","gTick","ticker","alt"],["gTick","gSchedReg","lee","alt"],["gTick","gAct","fire"],
+ ["gAct","gSchedSig","thread_prompt","alt"],["gAct","gRun","enqueue","alt"],["gSchedCli","gSchedReg","muta","alt"],
+ ["gSchedOrph","gSchedReg","delete","fb"],["gSchedSig","gSchedReg","DONE/STOP","alt"]
+],
+tour:[
+ "gDaemon","gDaemon>gVenv","gDaemon>gLog","gDaemon>gFile","gDaemon>gQueue","gDaemon>gIdle","gDaemon>gPend","gDaemon>gRest",
+ "gDaemon>gTick","gTick>gSchedReg","gTick>gAct","gAct>gSchedSig","gSchedCli","gSchedOrph",
+ "gFile","gFile>gRec","gRec>gActive","gActive>gResume","gUpsert","gTouch",
+ "gQueue","gQueue>gBusy","gBusy>gDrop","gQueue>gSoft","gSoft>gHard","gHard>gFail",
+ "gAttIn","gAttIn>gAttOut","gAttOut>gPub","gSan","gSan>gChunk","gChunk>gPub","gPub>gPurge",
+ "gTpl","gTpl>gInj","gCtx","gCtx>gInj","gInj>gRun","gMod","gMod>gOll","gOll>gRun","gMod>gRun",
+ "gWake","gWake>gSlash","gWake>gHeur","gHeur>gNL","gLaya","gLaya>gSoftM",
+ "gIdle","gIdle>gNote","gPend","gPend>gRest","gRest>gLive","gNote>gStamp","gNote>gClean",
+ "gResume>gQueue","gActive>gIdle",
+ {end:true}
+]
+};
+
+const ORDER=["allin","basico","mapa","entrada","proyecto","sesion","turno","cachitos","entrega","cierre","laya","flota","cmdip","debate","guts"];
+
+/* ───────────────────────── motor ───────────────────────── */
+let W=1420,H=800,PX=180,PY=126,X0=14,Y0=22,NW=146;
+const NS="http://www.w3.org/2000/svg";
+const X=c=>X0+c*PX, Y=r=>Y0+r*PY;
+const $=s=>document.querySelector(s);
+let key="basico",step=0,explore=null,playing=false,timer=null,rects={},paths={};
+let view={z:1,x:0,y:0},baseScale=1,panning=false,pan0=null,suppressClick=false;
+
+function applyDims(d){
+  W=d.W||1420;H=d.H||800;PX=d.PX||180;PY=d.PY||126;X0=d.X0||14;Y0=d.Y0||22;NW=d.NW||146;
+  const st=$("#stage");st.style.width=W+"px";st.style.height=H+"px";
+}
+function resetView(){view={z:1,x:0,y:0};fit();}
+function bumpZoom(f,cx,cy){
+  const w=$("#wrap"),r=w.getBoundingClientRect();
+  const mx=(cx??(r.left+r.width/2))-r.left,my=(cy??(r.top+r.height/2))-r.top;
+  const old=baseScale*view.z;
+  const nz=Math.min(3.2,Math.max(0.35,view.z*f));
+  const neu=baseScale*nz;
+  view.x=mx-(mx-view.x)*(neu/old);
+  view.y=my-(my-view.y)*(neu/old);
+  view.z=nz;fit();
+}
+function focusNode(id){
+  const r=rects[id];if(!r)return;
+  const w=$("#wrap"),cw=w.clientWidth,ch=w.clientHeight;
+  const s=baseScale*view.z;
+  const nx=r.x+r.w/2,ny=r.y+r.h/2;
+  view.x=cw/2-nx*s-(cw-W*s)/2;
+  view.y=ch/2-ny*s-(ch-H*s)/2;
+  fit();
+}
+function focusStep(s){
+  if(!s||s.intro||s.end){if(s&&(s.intro||s.end))resetView();return;}
+  if(explore){focusNode(explore);return;}
+  if(s.n&&rects[s.n])focusNode(s.n);
+  else if(s.from&&rects[s.from])focusNode(s.from);
+}
+
+function tour(){
+  const T=[{intro:true}];
+  for(const x of D[key].tour){
+    if(typeof x==="string"){const p=x.split(">");T.push(p.length===2?{from:p[0],n:p[1],e:x}:{n:x});}
+    else T.push(x);
+  }
+  return T;
+}
+const node=id=>D[key].nodes.find(n=>n.id===id);
+const edgeOf=k=>D[key].edges.find(e=>e[0]+">"+e[1]===k);
+
+function buildTabs(){
+  const t=$("#tabs");t.innerHTML="";
+  ORDER.forEach((k,i)=>{
+    const b=document.createElement("button");
+    b.innerHTML=`<span class="n">${i<10?i:"·"}</span>${D[k].short}`;
+    if(k===key)b.classList.add("active");
+    b.onclick=()=>setDiagram(k);t.appendChild(b);
+  });
+}
+
+function sidePt(r,s){
+  if(s==="r")return{x:r.x+r.w,y:r.y+r.h/2,dx:1,dy:0};
+  if(s==="l")return{x:r.x,y:r.y+r.h/2,dx:-1,dy:0};
+  if(s==="t")return{x:r.x+r.w/2,y:r.y,dx:0,dy:-1};
+  return{x:r.x+r.w/2,y:r.y+r.h,dx:0,dy:1};
+}
+function autoSides(A,B){
+  const dx=(B.x+B.w/2)-(A.x+A.w/2),dy=(B.y+B.h/2)-(A.y+A.h/2);
+  if(Math.abs(dx)>=Math.abs(dy)*1.15)return dx>0?["r","l"]:["l","r"];
+  return dy>0?["b","t"]:["t","b"];
+}
+function geom(e){
+  const [a,b,,,o={}]=e;const A=rects[a],B=rects[b];
+  const [sa,sb]=o.sa?[o.sa,o.sb]:autoSides(A,B);
+  const p1=sidePt(A,sa),p2=sidePt(B,sb);
+  const dist=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+  const k=o.k||Math.max(26,dist*0.42);
+  let nx=-(p2.y-p1.y),ny=p2.x-p1.x;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+  const bend=o.bend||0;
+  const c1={x:p1.x+p1.dx*k+nx*bend,y:p1.y+p1.dy*k+ny*bend};
+  const c2={x:p2.x+p2.dx*k+nx*bend,y:p2.y+p2.dy*k+ny*bend};
+  const mid={x:(p1.x+3*c1.x+3*c2.x+p2.x)/8,y:(p1.y+3*c1.y+3*c2.y+p2.y)/8};
+  return{d:`M${p1.x},${p1.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`,mid,p1,c1,c2,p2};
+}
+
+function build(){
+  const d=D[key],st=$("#stage");st.innerHTML="";rects={};paths={};
+  applyDims(d);
+  const tiny=!!d.tiny,nh=d.compact?(tiny?64:84):(tiny?86:110);
+  (d.regions||[]).forEach(g=>{
+    const el=document.createElement("div");el.className="rg";
+    el.style.left=(X(g.c0)-12)+"px";el.style.top=(Y(g.r0)-14)+"px";
+    el.style.width=(X(g.c1)-X(g.c0)+NW+24)+"px";el.style.height=(Y(g.r1)-Y(g.r0)+nh)+"px";
+    el.innerHTML=`<span>${g.label}</span>`;st.appendChild(el);
+  });
+  const svg=document.createElementNS(NS,"svg");svg.id="wires";svg.setAttribute("width",W);svg.setAttribute("height",H);
+  const mk=(id,col)=>`<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`;
+  svg.innerHTML=`<defs>${mk("m","#5a6b80")}${mk("mon","#7dd3a8")}${mk("mfb","#9c6c48")}${mk("mfbon","#f0a070")}</defs>`;
+  st.appendChild(svg);
+  d.nodes.forEach(n=>{
+    const role=ROLE[n.k]||"orch";
+    const el=document.createElement("div");
+    el.className="node k-"+n.k+(d.compact?" compact":"")+(tiny?" tiny":"");el.dataset.id=n.id;el.dataset.role=role;
+    el.style.left=X(n.c)+"px";el.style.top=Y(n.r)+"px";el.style.setProperty("--kc",`var(--k-${n.k})`);
+    if(tiny)el.style.width=NW+"px";
+    el.innerHTML=`<div class="role">${ROLE_LBL[role]||KIND[n.k]}</div><div class="lbl">${n.t}</div>`+
+      (n.s?`<div class="tech">${n.s}</div>`:"")+
+      (n.go?`<div class="go" data-go="${n.go}">→ ${D[n.go].short}</div>`:"");
+    el.onclick=ev=>{if(suppressClick){suppressClick=false;return;}const g=ev.target.closest(".go");if(g){setDiagram(g.dataset.go);return;}exploreNode(n.id);};
+    st.appendChild(el);
+  });
+  st.querySelectorAll(".node").forEach(el=>{rects[el.dataset.id]={x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight};});
+  d.edges.forEach(e=>{
+    const k=e[0]+">"+e[1],type=e[3]||"main",g=geom(e);
+    const p=document.createElementNS(NS,"path");p.setAttribute("d",g.d);
+    p.setAttribute("class","w "+(type==="main"?"":type));p.dataset.k=k;p.dataset.type=type;
+    p.setAttribute("marker-end",`url(#${type==="fb"?"mfb":"m"})`);svg.appendChild(p);paths[k]=p;
+    if(e[2]){const l=document.createElement("div");l.className="el"+(type==="fb"?" fb":"")+(tiny?" tiny":"");l.dataset.k=k;
+      l.textContent=e[2];l.style.left=g.mid.x+"px";l.style.top=g.mid.y+"px";st.appendChild(l);}
+  });
+  fit();
+}
+
+function fit(){
+  const w=$("#wrap"),cw=w.clientWidth,ch=w.clientHeight;
+  baseScale=Math.min(cw/W,ch/H)*0.98;
+  const s=baseScale*view.z;
+  const tx=(cw-W*s)/2+view.x,ty=(ch-H*s)/2+view.y;
+  $("#stage").style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+  const zl=$("#zlab");if(zl)zl.textContent=Math.round(view.z*100)+"%";
+}
+
+function setDiagram(k){
+  if(!D[k])return;key=k;step=0;explore=null;view={z:1,x:0,y:0};
+  if(location.hash!=="#"+k)history.replaceState(null,"","#"+k);
+  buildTabs();build();render();
+}
+function exploreNode(id){explore=id;render();}
+function clearExploreKeepView(){
+  if(!explore)return;
+  explore=null;
+  render({keepView:true});
+}
+
+function render(opts){
+  const keepView=!!(opts&&opts.keepView);
+  const T=tour(),s=T[step],d=D[key];
+  const seenN=new Set(),seenE=new Set();
+  for(let i=1;i<=step;i++){const t=T[i];if(t.n)seenN.add(t.n);if(t.from)seenN.add(t.from);if(t.e)seenE.add(t.e);}
+  const near=new Set(),nearE=new Set();
+  if(explore){d.edges.forEach(e=>{if(e[0]===explore||e[1]===explore){near.add(e[0]);near.add(e[1]);nearE.add(e[0]+">"+e[1]);}});}
+  const overview=!explore&&(s.intro||s.end);
+  document.querySelectorAll("#stage .node").forEach(el=>{
+    const id=el.dataset.id;el.classList.remove("on","from","seen","dim","near");
+    if(overview)return;
+    if(explore){el.classList.add(id===explore?"on":near.has(id)?"near":"dim");return;}
+    el.classList.add(id===s.n?"on":id===s.from?"from":seenN.has(id)?"seen":"dim");
+  });
+  const cls=k=>{
+    if(overview)return"";
+    if(explore)return nearE.has(k)?"near":"dim";
+    return k===s.e?"on":seenE.has(k)?"seen":"dim";
+  };
+  Object.entries(paths).forEach(([k,p])=>{
+    const c=cls(k),fb=p.dataset.type==="fb";
+    p.classList.remove("on","seen","dim","near");if(c)p.classList.add(c);
+    p.setAttribute("marker-end",`url(#${c==="on"?(fb?"mfbon":"mon"):(fb?"mfb":"m")})`);
+  });
+  document.querySelectorAll("#stage .el").forEach(l=>{l.classList.remove("on","seen","dim","near");const c=cls(l.dataset.k);if(c)l.classList.add(c);});
+  packet(!explore&&s.e?s.e:null);
+  panel(T,s);
+  $("#pstat").textContent=`${step} / ${T.length-1}`;
+  $("#pbar").style.width=(step/(T.length-1)*100)+"%";
+  if(!keepView)focusStep(explore?{n:explore}:s);
+}
+
+function packet(k){
+  const svg=$("#wires");if(!svg)return;svg.querySelectorAll(".pkt").forEach(p=>p.remove());
+  if(!k||!paths[k])return;const path=paths[k];
+  const c=document.createElementNS(NS,"circle");c.setAttribute("r","6");
+  c.setAttribute("class","pkt"+(path.dataset.type==="fb"?" fb":""));svg.appendChild(c);
+  const len=path.getTotalLength();let t0=null;
+  (function a(ts){if(!c.isConnected)return;if(!t0)t0=ts;const p=Math.min(1,(ts-t0)/900);
+    const pt=path.getPointAtLength(len*p);c.setAttribute("cx",pt.x);c.setAttribute("cy",pt.y);
+    if(p<1)requestAnimationFrame(a);else setTimeout(()=>c.remove(),250);})(performance.now());
+}
+
+function stepTitle(t){
+  if(t.intro)return"Vista completa";if(t.end)return"Las tres ideas";
+  const n=node(t.n);return n?n.t:t.n;
+}
+
+function panel(T,s){
+  const d=D[key],idx=ORDER.indexOf(key);let h="";
+  const crumb=`<div class="crumb">Diagrama ${idx} de ${ORDER.length-1} · ${d.short}${explore?" · exploración libre":step?` · paso ${step} de ${T.length-1}`:""}</div>`;
+  if(explore){h=crumb+nodeHTML(node(explore),null);}
+  else if(s.intro){
+    const cnt=k=>d.nodes.filter(n=>n.k===k).length;
+    h=crumb+`<div class="intro"><h2>${d.name}</h2><p>${d.intro}</p>
+      <div class="stats"><span>${d.nodes.length} piezas</span><span>${d.edges.length} conexiones</span><span>${cnt("decision")} decisiones</span><span>${cnt("fallback")} fallbacks</span></div>
+      ${(d.th||[]).map(t=>`<div class="th"><b>TESIS ${t}</b><br>${THESES[t]}</div>`).join("")}
+      <div class="legend">${Object.entries(KIND).map(([k,v])=>`<span style="--kc:var(--k-${k})"><i></i>${v}</span>`).join("")}</div>
+      <p class="hint">→ o espacio: recorrido. Clic en una caja: detalle; clic en el fondo (o Esc): deselecciona sin mover la cámara. «→» abre otro diagrama. Rueda: zoom · arrastrar fondo: pan · ⌂: encajar. Naranja discontinuo = fallback.</p></div>`;
+  } else if(s.end){
+    h=crumb+`<div class="endbox"><h2>Las tres ideas, en el mapa</h2>
+      <h3>1 · Piezas que ya existían, bien unidas</h3><p>Discord, cursor-agent, JSON, Markdown, SSH, Ollama, Redmine, OpenCloud, chrome-mcp. Maestro no reimplementa ninguna: aporta el pegamento, las reglas y los fallbacks.</p>
+      <h3>2 · Memoria, skills y herramientas a cachitos</h3><p>La memoria es <code>data/sessions.json</code>: mapea cada hilo Discord al chatId de Cursor (sin eso no hay <code>--resume</code>). Sin RAG. Schedules durables viven en <code>data/schedules/registry.json</code> (ticker del daemon). Contexto: 60 CONTEXT.md, 45 skills y 19 reglas a demanda.</p>
+      <h3>3 · Tareas a cachitos y delegadas</h3><p>Turnos en cola, checkpoints a los 25 min, decisiones pequeñas en Laya, trabajo en el host que tiene ese oficio y un segundo agente para criticar el plan. Maestro recompone una sola respuesta.</p></div>`;
+  } else {h=crumb+nodeHTML(node(s.n),s.note);}
+  const shown=new Set();
+  h+=`<div class="tourlist"><h3>Recorrido</h3><ol start="0">${T.map((t,i)=>{
+    const n=t.n?node(t.n):null;const c=[i===step&&!explore?"cur":"",i<step?"done":"",n&&n.k==="fallback"?"fbi":""].join(" ");
+    let label=stepTitle(t);
+    if(t.n&&shown.has(t.n)&&t.from)label=`${node(t.from).t} → ${n.t}`;
+    if(t.n)shown.add(t.n);
+    return`<li class="${c}" data-i="${i}">${label}</li>`;}).join("")}</ol></div>`;
+  const p=$("#panel");p.innerHTML=h;
+  p.querySelectorAll(".tourlist li").forEach(li=>li.onclick=()=>{explore=null;step=+li.dataset.i;render();});
+  p.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>setDiagram(b.dataset.go));
+  const cur=p.querySelector("li.cur");if(cur&&step>3)cur.scrollIntoView({block:"nearest"});
+}
+
+function nodeHTML(n,note){
+  return`<span class="pill" style="--kc:var(--k-${n.k})">${KIND[n.k]}</span><h2>${n.t}</h2>`+
+    (n.code?`<div class="code">${n.code}</div>`:"")+`<p class="desc">${n.d}</p>`+
+    (note?`<p class="note">${note}</p>`:"")+
+    (n.v?`<div class="vals">${n.v.map(x=>`<span>${x}</span>`).join("")}</div>`:"")+
+    (n.fb?`<div class="fbx"><b>Si falla</b>${n.fb}</div>`:"")+
+    (n.th?n.th.map(t=>`<div class="th"><b>TESIS ${t}</b><br>${THESES[t]}</div>`).join(""):"")+
+    (n.go?`<button class="gobtn" data-go="${n.go}">Abrir el diagrama «${D[n.go].name}» →</button>`:"");
+}
+
+function next(){const n=tour().length;if(explore){explore=null;}else step=Math.min(n-1,step+1);render();if(playing&&step===n-1)togglePlay();}
+function prev(){if(explore){explore=null;}else step=Math.max(0,step-1);render();}
+function togglePlay(){playing=!playing;$("#bPlay").textContent=playing?"Pausa":"Play";clearInterval(timer);if(playing)timer=setInterval(next,4200);}
+
+function setPanel(on){
+  document.body.classList.toggle("panel-off",!on);
+  $("#bPanel").classList.toggle("active",!on);
+  $("#bPanel").title=on?"Ocultar panel (P)":"Mostrar panel (P)";
+  try{localStorage.setItem("maestro-arch-panel",on?"1":"0");}catch(_){}
+  fit();
+}
+function togglePanel(){setPanel(document.body.classList.contains("panel-off"));}
+
+$("#bNext").onclick=next;$("#bPrev").onclick=prev;$("#bPlay").onclick=togglePlay;
+$("#bAll").onclick=()=>{explore=null;step=0;render();};
+$("#bPanel").onclick=togglePanel;
+$("#bZoomIn").onclick=()=>bumpZoom(1.14);
+$("#bZoomOut").onclick=()=>bumpZoom(1/1.14);
+$("#bZoomReset").onclick=resetView;
+$("#bFs").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen();};
+(()=>{
+  const wrap=$("#wrap");
+  wrap.addEventListener("wheel",e=>{
+    e.preventDefault();
+    const f=Math.exp(-e.deltaY*0.00155);
+    bumpZoom(Math.min(1.12,Math.max(1/1.12,f)),e.clientX,e.clientY);
+  },{passive:false});
+  wrap.addEventListener("pointerdown",e=>{
+    if(e.button!==0&&e.button!==1)return;
+    if(e.target.closest(".node")&&e.button===0)return;
+    e.preventDefault();
+    try{getSelection().removeAllRanges();}catch(_){}
+    panning=true;pan0={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};
+    wrap.classList.add("panning");wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener("pointermove",e=>{
+    if(!panning||!pan0)return;
+    const dx=e.clientX-pan0.x,dy=e.clientY-pan0.y;
+    if(Math.hypot(dx,dy)>3)pan0.moved=true;
+    view.x=pan0.vx+dx;view.y=pan0.vy+dy;fit();
+  });
+  const endPan=e=>{
+    const moved=pan0&&pan0.moved;
+    if(moved)suppressClick=true;
+    const bgTap=!moved&&e&&e.button===0&&!e.target.closest(".node");
+    panning=false;wrap.classList.remove("panning");pan0=null;
+    if(bgTap&&explore)clearExploreKeepView();
+  };
+  wrap.addEventListener("pointerup",endPan);wrap.addEventListener("pointercancel",endPan);
+})();
+addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();next();}
+  else if(e.key==="ArrowLeft"){e.preventDefault();prev();}
+  else if(e.key==="+"||e.key==="="){e.preventDefault();bumpZoom(1.14);}
+  else if(e.key==="-"||e.key==="_"){e.preventDefault();bumpZoom(1/1.14);}
+  else if(e.key==="Home"){e.preventDefault();resetView();}
+  else if(e.key==="p"||e.key==="P"){e.preventDefault();togglePanel();}
+  else if(e.key==="f"||e.key==="F")$("#bFs").click();
+  else if(e.key==="Escape"){e.preventDefault();clearExploreKeepView();}
+  else if(/^[0-9]$/.test(e.key)&&ORDER[+e.key])setDiagram(ORDER[+e.key]);
+});
+addEventListener("resize",fit);
+addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(k!==key&&D[k])setDiagram(k);});
+
+/* Autocomprobación: nodos solapados y cables que atraviesan cajas (consola). */
+window.__check=function(){
+  const out=[];const pad=4;
+  for(const k of ORDER){
+    key=k;build();const ids=Object.keys(rects);
+    for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+      const a=rects[ids[i]],b=rects[ids[j]];
+      if(a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h)out.push(`${k}: solape ${ids[i]} / ${ids[j]}`);
+    }
+    for(const [pk,p] of Object.entries(paths)){
+      const [ea,eb]=pk.split(">");const L=p.getTotalLength();
+      for(let t=0.04;t<0.96;t+=0.02){const pt=p.getPointAtLength(L*t);
+        for(const id of ids){if(id===ea||id===eb)continue;const r=rects[id];
+          if(pt.x>r.x+pad&&pt.x<r.x+r.w-pad&&pt.y>r.y+pad&&pt.y<r.y+r.h-pad){out.push(`${k}: cable ${pk} cruza ${id}`);t=1;break;}}}
+    }
+    for(const l of document.querySelectorAll("#stage .el")){
+      const lr={x:l.offsetLeft-l.offsetWidth/2,y:l.offsetTop-l.offsetHeight/2,w:l.offsetWidth,h:l.offsetHeight};
+      for(const id of ids){const r=rects[id];
+        if(lr.x<r.x+r.w&&r.x<lr.x+lr.w&&lr.y<r.y+r.h&&r.y<lr.y+lr.h){out.push(`${k}: etiqueta ${l.dataset.k} tapa ${id}`);break;}}
+    }
+    const ls=[...document.querySelectorAll("#stage .el")].map(l=>({k:l.dataset.k,x:l.offsetLeft-l.offsetWidth/2,y:l.offsetTop-l.offsetHeight/2,w:l.offsetWidth,h:l.offsetHeight}));
+    for(let i=0;i<ls.length;i++)for(let j=i+1;j<ls.length;j++){const a=ls[i],b=ls[j];
+      if(a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h)out.push(`${k}: etiquetas ${a.k} / ${b.k} se pisan`);}
+    for(const n of D[k].nodes){if(rects[n.id].x+rects[n.id].w>W||rects[n.id].y+rects[n.id].h>H)out.push(`${k}: ${n.id} se sale del lienzo`);}
+    for(const e of D[k].edges){if(!rects[e[0]]||!rects[e[1]])out.push(`${k}: cable roto ${e[0]}>${e[1]}`);}
+    for(const t of D[k].tour){if(typeof t!=="string")continue;const p=t.split(">");
+      if(p.length===2&&!edgeOf(t))out.push(`${k}: paso sin cable ${t}`);
+      if(!rects[p[p.length-1]])out.push(`${k}: paso a nodo inexistente ${t}`);}
+  }
+  return out;
+};
+
+const startKey=location.hash.slice(1);
+key=D[startKey]?startKey:"allin";
+try{setPanel(localStorage.getItem("maestro-arch-panel")!=="0");}catch(_){setPanel(true);}
+buildTabs();build();render();
+if(new URLSearchParams(location.search).has("check")){const k0=key;const r=window.__check();console.log("CHECK "+(r.length?r.join("\n"):"OK"));key="";setDiagram(k0);}
+</script>
+</body>
+</html>
